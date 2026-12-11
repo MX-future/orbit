@@ -1,0 +1,341 @@
+package com.orbit.browser.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import com.orbit.browser.util.UrlUtils
+import java.util.concurrent.Executors
+
+/**
+ * Geçmiş ve yer imleri. Room yerine düz SQLite: hem APK'yı küçük tutar hem
+ * de açılışta ek sınıf yükleme maliyeti çıkarmaz.
+ */
+class BrowserDb private constructor(context: Context) :
+    SQLiteOpenHelper(context.applicationContext, NAME, null, VERSION) {
+
+    private val io = Executors.newSingleThreadExecutor { r ->
+        Thread({
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            r.run()
+        }, "browser-db").apply { isDaemon = true }
+    }
+
+    /**
+     * Çevrimiçi arama önerileri için ayrı iş parçacığı. Eskiden ağ isteği
+     * veritabanı sırasına giriyordu: yavaş bağlantıda her tuş vuruşu 2,5 s'ye
+     * kadar bekleyebilen bir isteği kuyruğa ekliyor, arkasındaki geçmiş
+     * yazımları ve yerel öneriler de onu bekliyordu.
+     */
+    private val net = Executors.newSingleThreadExecutor { r ->
+        Thread({
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            r.run()
+        }, "suggest-net").apply { isDaemon = true }
+    }
+
+    /** Sırada bekleyen eskimiş çevrimiçi sorgular ağa hiç çıkmadan düşer. */
+    @Volatile
+    private var latestOnlineQuery: String = ""
+
+    private val main = Handler(Looper.getMainLooper())
+
+    init {
+        // WAL: her ziyaret kaydında günlük dosyası yaratıp silmek ve iki kez
+        // fsync yapmak yerine tek ekleme; okuyucular yazarı beklemez. Yavaş
+        // eMMC'li cihazlarda sayfa sonu geçmiş yazımı ucuzlar.
+        setWriteAheadLoggingEnabled(true)
+    }
+
+    /** Sorguyu arka planda çalıştırır, sonucu ana iş parçacığında verir. */
+    private fun <T> async(work: () -> T, then: (T) -> Unit) {
+        io.execute {
+            val result = try {
+                work()
+            } catch (t: Throwable) {
+                return@execute
+            }
+            main.post { then(result) }
+        }
+    }
+
+    /** Adres çubuğu önerileri — her tuş vuruşunda çağrıldığı için ana iş parçacığından uzak. */
+    fun suggestAsync(query: String, then: (List<Entry>) -> Unit) =
+        async({ suggest(query) }, then)
+
+    /**
+     * Adres çubuğu önerileri: yerel geçmiş + isteğe bağlı seçili arama
+     * motoru önerileri.
+     *
+     * [then] iki kez çağrılabilir: önce yerel sonuçlar hemen, sonra (varsa)
+     * çevrimiçi önerilerle birleşmiş liste. Böylece yerel öneriler ağı
+     * beklemez ve ağ isteği veritabanı iş parçacığını tıkamaz.
+     */
+    fun suggestWithOnlineAsync(
+        query: String,
+        includeOnline: Boolean,
+        engineUrl: String,
+        then: (List<Entry>) -> Unit
+    ) {
+        if (includeOnline) latestOnlineQuery = query
+        async({ suggest(query, limit = 5) }) { local ->
+            then(local)
+            if (!includeOnline) return@async
+            net.execute {
+                // Kullanıcı yazmaya devam ettiyse bu sorgu için ağa çıkılmaz.
+                if (latestOnlineQuery != query) return@execute
+                val online = try {
+                    SearchSuggestions.fetch(query, engineUrl)
+                } catch (_: Throwable) {
+                    emptyList()
+                }
+                if (online.isEmpty() || latestOnlineQuery != query) return@execute
+                val combined = ArrayList<Entry>(local.size + online.size)
+                combined.addAll(local)
+                for (item in online) {
+                    if (local.none { it.title.equals(item.title, ignoreCase = true) }) {
+                        combined.add(item)
+                    }
+                }
+                val result = if (combined.size > 7) combined.subList(0, 7) else combined
+                main.post { then(result) }
+            }
+        }
+    }
+
+    /** Başlangıç ekranı kısayolları. */
+    fun topSitesAsync(limit: Int, then: (List<Entry>) -> Unit) =
+        async({ topSites(limit) }, then)
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE history (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                "url TEXT NOT NULL," +
+                "title TEXT," +
+                "visits INTEGER NOT NULL DEFAULT 1," +
+                "last_visit INTEGER NOT NULL)"
+        )
+        db.execSQL("CREATE UNIQUE INDEX history_url ON history(url)")
+        db.execSQL("CREATE INDEX history_time ON history(last_visit DESC)")
+        db.execSQL(
+            "CREATE TABLE bookmarks (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                "url TEXT NOT NULL," +
+                "title TEXT," +
+                "created INTEGER NOT NULL)"
+        )
+        db.execSQL("CREATE UNIQUE INDEX bookmarks_url ON bookmarks(url)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE IF EXISTS history")
+        db.execSQL("DROP TABLE IF EXISTS bookmarks")
+        onCreate(db)
+    }
+
+    // -------------------------------------------------------------------- geçmiş
+
+    fun recordVisit(url: String, title: String?) {
+        if (url.isBlank()) return
+        io.execute {
+            val db = writableDatabase
+            val now = System.currentTimeMillis()
+            val updated = db.compileStatement(
+                "UPDATE history SET visits = visits + 1, last_visit = ?, " +
+                    "title = COALESCE(NULLIF(?, ''), title) WHERE url = ?"
+            ).use { st ->
+                st.bindLong(1, now)
+                st.bindString(2, title.orEmpty())
+                st.bindString(3, url)
+                st.executeUpdateDelete()
+            }
+            if (updated == 0) {
+                db.insertWithOnConflict(
+                    "history", null,
+                    ContentValues().apply {
+                        put("url", url)
+                        put("title", title.orEmpty())
+                        put("last_visit", now)
+                    },
+                    SQLiteDatabase.CONFLICT_IGNORE
+                )
+            }
+        }
+    }
+
+    /** Adres çubuğu önerileri: sık ve yeni ziyaret edilenler önce. */
+    fun suggest(query: String, limit: Int = 6): List<Entry> {
+        if (query.isBlank()) return emptyList()
+        val like = "%$query%"
+        val out = ArrayList<Entry>(limit)
+        readableDatabase.rawQuery(
+            "SELECT url, title FROM history WHERE url LIKE ? OR title LIKE ? " +
+                "ORDER BY visits DESC, last_visit DESC LIMIT ?",
+            arrayOf(like, like, limit.toString())
+        ).use { c ->
+            while (c.moveToNext()) out.add(Entry(c.getString(0), c.getString(1).orEmpty()))
+        }
+        return out
+    }
+
+    fun history(limit: Int = 300): List<Entry> {
+        val out = ArrayList<Entry>()
+        readableDatabase.rawQuery(
+            "SELECT url, title FROM history ORDER BY last_visit DESC LIMIT ?",
+            arrayOf(limit.toString())
+        ).use { c ->
+            while (c.moveToNext()) out.add(Entry(c.getString(0), c.getString(1).orEmpty()))
+        }
+        return out
+    }
+
+    /** Başlangıç ekranındaki kısayollar: en çok ziyaret edilen siteler. */
+    fun topSites(limit: Int = 12): List<Entry> {
+        val out = ArrayList<Entry>(limit)
+        val seen = HashSet<String>(limit * 2)
+        readableDatabase.rawQuery(
+            "SELECT url, title FROM history ORDER BY visits DESC, last_visit DESC LIMIT ?",
+            arrayOf((limit * 6).toString())
+        ).use { c ->
+            while (c.moveToNext() && out.size < limit) {
+                val url = c.getString(0)
+                // Aynı siteden tek girdi yeter; ızgara alan adı bazlıdır.
+                val host = com.orbit.browser.util.UrlUtils.host(url)
+                if (host.isEmpty() || !seen.add(host)) continue
+                out.add(Entry(url, c.getString(1).orEmpty()))
+            }
+        }
+        return out
+    }
+
+    fun removeHistory(url: String) {
+        io.execute { writableDatabase.delete("history", "url = ?", arrayOf(url)) }
+    }
+
+    fun clearHistory() {
+        io.execute { writableDatabase.delete("history", null, null) }
+    }
+
+    // ----------------------------------------------------------------- yer imleri
+
+    fun isBookmarked(url: String): Boolean =
+        readableDatabase.rawQuery(
+            "SELECT 1 FROM bookmarks WHERE url = ? LIMIT 1", arrayOf(url)
+        ).use { it.moveToFirst() }
+
+    fun addBookmark(url: String, title: String?) {
+        io.execute {
+            writableDatabase.insertWithOnConflict(
+                "bookmarks", null,
+                ContentValues().apply {
+                    put("url", url)
+                    put("title", title.orEmpty())
+                    put("created", System.currentTimeMillis())
+                },
+                SQLiteDatabase.CONFLICT_REPLACE
+            )
+        }
+    }
+
+    fun removeBookmark(url: String) {
+        io.execute { writableDatabase.delete("bookmarks", "url = ?", arrayOf(url)) }
+    }
+
+    fun bookmarks(): List<Entry> {
+        val out = ArrayList<Entry>()
+        readableDatabase.rawQuery(
+            "SELECT url, title FROM bookmarks ORDER BY created DESC", null
+        ).use { c ->
+            while (c.moveToNext()) out.add(Entry(c.getString(0), c.getString(1).orEmpty()))
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------- aktarım
+
+    /**
+     * Dışarıdan gelen yer imleri; var olanlar korunur (başlığı ezilmez).
+     * Eklenen yeni yer imi sayısını döndürür. Arka plan iş parçacığında.
+     */
+    fun importBookmarks(items: List<BrowserImport.Item>): Int {
+        if (items.isEmpty()) return 0
+        var added = 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (it in items) {
+                val id = db.insertWithOnConflict(
+                    "bookmarks", null,
+                    ContentValues().apply {
+                        put("url", it.url)
+                        put("title", it.title.ifEmpty { UrlUtils.host(it.url) })
+                        put("created", it.time)
+                    },
+                    SQLiteDatabase.CONFLICT_IGNORE
+                )
+                if (id != -1L) added++
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return added
+    }
+
+    /**
+     * Dışarıdan gelen geçmiş; aynı adres varsa ziyaret sayısı ve son ziyaret
+     * büyük olanla birleşir. İşlenen girdi sayısını döndürür.
+     */
+    fun importHistory(items: List<BrowserImport.Item>): Int {
+        if (items.isEmpty()) return 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val update = db.compileStatement(
+                "UPDATE history SET visits = MAX(visits, ?), last_visit = MAX(last_visit, ?), " +
+                    "title = CASE WHEN title IS NULL OR title = '' THEN ? ELSE title END WHERE url = ?"
+            )
+            val insert = db.compileStatement(
+                "INSERT OR IGNORE INTO history (url, title, visits, last_visit) VALUES (?, ?, ?, ?)"
+            )
+            for (it in items) {
+                update.bindLong(1, it.visits.toLong())
+                update.bindLong(2, it.time)
+                update.bindString(3, it.title)
+                update.bindString(4, it.url)
+                if (update.executeUpdateDelete() == 0) {
+                    insert.bindString(1, it.url)
+                    insert.bindString(2, it.title)
+                    insert.bindLong(3, it.visits.toLong())
+                    insert.bindLong(4, it.time)
+                    insert.executeInsert()
+                }
+            }
+            update.close()
+            insert.close()
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return items.size
+    }
+
+    data class Entry(val url: String, val title: String)
+
+    companion object {
+        private const val NAME = "orbit.db"
+        private const val VERSION = 1
+
+        @Volatile
+        private var instance: BrowserDb? = null
+
+        fun get(context: Context): BrowserDb =
+            instance ?: synchronized(this) {
+                instance ?: BrowserDb(context).also { instance = it }
+            }
+    }
+}
