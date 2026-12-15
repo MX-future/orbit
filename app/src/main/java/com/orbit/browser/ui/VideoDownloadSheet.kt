@@ -5,6 +5,7 @@ import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
@@ -70,11 +71,41 @@ class VideoDownloadSheet(
             setPadding(0, dp(4), 0, dp(10))
         })
 
+        // Uzun listelerde (en fazla 12 aday) alt sayfa ekranı aşmasın:
+        // satırlar kaydırılabilir bir kapsayıcıya konur ve yüksekliği
+        // ekranın yarısıyla sınırlanır.
+        val rows = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         for (c in candidates) {
-            root.addView(buildRow(dialog, c, onSurface, onVariant, primary) { dp(it) })
+            rows.addView(buildRow(dialog, c, onSurface, onVariant, primary) { dp(it) })
         }
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+        }
+        scroll.addView(
+            rows,
+            android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+        root.addView(
+            scroll,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
 
         dialog.setContentView(root)
+        dialog.setOnShowListener {
+            scroll.post {
+                val maxHeight = (context.resources.displayMetrics.heightPixels * 0.55f).toInt()
+                if (scroll.height > maxHeight) {
+                    scroll.layoutParams = scroll.layoutParams.apply { height = maxHeight }
+                    scroll.requestLayout()
+                }
+            }
+        }
         dialog.show()
     }
 

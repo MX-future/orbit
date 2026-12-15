@@ -171,13 +171,6 @@
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
     <string name="zoom_reset" formatted="false">Reset zoom to 100%</string>
-    <string name="pref_url_bar">Address bar position</string>
-    <string name="pref_url_bar_sum_auto">Auto — top on tablets, bottom on phones</string>
-    <string name="pref_url_bar_sum_top">Always at the top (classic)</string>
-    <string name="pref_url_bar_sum_bottom">Always at the bottom (within thumb reach)</string>
-    <string name="url_bar_auto">Automatic</string>
-    <string name="url_bar_top">Top</string>
-    <string name="url_bar_bottom">Bottom</string>
     <string name="pref_reset_shortcuts">Reset home shortcuts</string>
     <string name="pref_reset_shortcuts_sum">Deletes the shortcuts you added and brings back the ones you removed</string>
     <string name="shortcuts_reset_done">Home shortcuts reset</string>

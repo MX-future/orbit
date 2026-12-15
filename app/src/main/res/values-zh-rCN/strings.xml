@@ -169,13 +169,6 @@
     <string name="zoom_in">放大</string>
     <string name="zoom_out">缩小</string>
     <string name="zoom_reset" formatted="false">重置缩放到 100%</string>
-    <string name="pref_url_bar">地址栏位置</string>
-    <string name="pref_url_bar_sum_auto">自动 — 平板置顶，手机置底</string>
-    <string name="pref_url_bar_sum_top">始终置顶（经典）</string>
-    <string name="pref_url_bar_sum_bottom">始终置底（单手可及）</string>
-    <string name="url_bar_auto">自动</string>
-    <string name="url_bar_top">顶部</string>
-    <string name="url_bar_bottom">底部</string>
     <string name="pref_reset_shortcuts">重置主页快捷方式</string>
     <string name="pref_reset_shortcuts_sum">删除你添加的快捷方式，并恢复已移除的快捷方式</string>
     <string name="shortcuts_reset_done">主页快捷方式已重置</string>

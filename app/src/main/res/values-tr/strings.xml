@@ -152,13 +152,6 @@
     <string name="zoom_out">Uzaklaştır</string>
     <string name="zoom_reset" formatted="false">Yakınlaştırmayı %100\'e sıfırla</string>
     <string name="reset">Sıfırla</string>
-    <string name="pref_url_bar">Adres çubuğu konumu</string>
-    <string name="pref_url_bar_sum_auto">Otomatik — tablette üstte, telefonda altta</string>
-    <string name="pref_url_bar_sum_top">Her zaman üstte (klasik)</string>
-    <string name="pref_url_bar_sum_bottom">Her zaman altta (parmak menzilinde)</string>
-    <string name="url_bar_auto">Otomatik</string>
-    <string name="url_bar_top">Üstte</string>
-    <string name="url_bar_bottom">Altta</string>
     <string name="pref_reset_shortcuts">Başlangıç kısayollarını sıfırla</string>
     <string name="pref_reset_shortcuts_sum">Eklediğiniz kısayolları siler, kaldırdıklarınızı geri getirir</string>
     <string name="shortcuts_reset_done">Başlangıç kısayolları sıfırlandı</string>
@@ -374,4 +367,36 @@
     <string name="qr_copied">Kopyalandı</string>
     <string name="qr_close">Kapat</string>
     <string name="qr_wifi_copy_password">Şifreyi kopyala</string>
+
+    <!-- Via arayüzü / video indirme -->
+    <string name="incognito_off">Gizli gezinme kapalı</string>
+    <string name="desktop_on">Masaüstü görünümü AÇIK</string>
+    <string name="desktop_off">Masaüstü görünümü KAPALI</string>
+    <string name="shortcut_added">Kısayol ana ekrana eklendi</string>
+    <string name="shortcut_failed">Kısayol eklenemedi</string>
+    <string name="pref_optimizations">Optimizasyon</string>
+    <string name="pref_optimizations_sum">Tembel görseller, eşzamansız çözümleme, oluşturucu önceliği</string>
+    <string name="pref_turbo">Turbo paketi</string>
+    <string name="pref_turbo_warning">Turbo paketi: agresif optimizasyon. Bazı site özelliklerini (animasyonlar, tembel akışlar, betikler) bozabilir.</string>
+    <string name="pref_turbo_content_vis">Ekran dışı çizimi atla</string>
+    <string name="pref_turbo_no_anim">CSS animasyonlarını devre dışı bırak</string>
+    <string name="pref_turbo_lib_cache">CDN kitaplıkları için yerel önbellek</string>
+    <string name="pref_turbo_gpu">GPU rahatlatma</string>
+    <string name="pref_turbo_gpu_sum">Gölgeleri, filtreleri ve sabit arka planları devre dışı bırakır</string>
+    <string name="pref_site_exceptions">Site istisnaları</string>
+    <string name="pref_site_exceptions_sum">Site başına optimizasyon ayarları</string>
+    <string name="no_exceptions">Henüz istisna yok</string>
+    <string name="add_site">Site ekle</string>
+    <string name="saved">Kaydedildi</string>
+    <string name="popup_blocked">Reklam açılır penceresi engellendi</string>
+    <string name="video_download">Videoyu indir</string>
+    <string name="video_sheet_title">Bu sayfadaki videolar</string>
+    <string name="video_sheet_hint">Bu sayfada bulunan doğrudan video dosyaları</string>
+    <string name="video_sheet_hint_host">%1$s üzerinde bulunan doğrudan video dosyaları</string>
+    <string name="video_sheet_untitled">%1$s videosu</string>
+    <string name="video_download_action">İndir</string>
+    <string name="night_mode">Gece modu</string>
+    <string name="close_menu">Daralt</string>
+    <string name="search_placeholder">Ara</string>
+    <string name="add_shortcut">Kısayol ekle</string>
 </resources>

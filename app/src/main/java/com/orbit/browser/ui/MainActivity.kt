@@ -195,10 +195,6 @@ class MainActivity : AppCompatActivity(),
     /** Bu çalıştırmada üst adres çubuklu (klasik/tablet) düzen mi kullanıldı? */
     private var urlBarOnTop: Boolean = false
 
-    /** Setting görüntüsü hangi konumla açıldı — Ayarlar'dan değişirse `onResume`
-     *  farkı yakalar ve activity yeniden yaratılır. */
-    private var appliedUrlBarPosition: String = Prefs.URL_BAR_AUTO
-
     /** Uygulama şu an görünür mü — medya durumu değiştiğinde bekletici
      *  hizmetin başlatılıp başlatılmayacağı buna bakar. */
     private var foreground = false
@@ -274,8 +270,6 @@ class MainActivity : AppCompatActivity(),
         // çubuğu kullanılacağını seç. İki layout aynı view kimliklerini taşır,
         // bu yüzden `ActivityMainBinding.bind` her ikisiyle de çalışır.
         val earlyPrefs = Prefs(this)
-        val sw = resources.configuration.smallestScreenWidthDp
-        appliedUrlBarPosition = earlyPrefs.urlBarPosition
         // Via tarzı tek satırlık üst çubuk her cihazda kullanılır; adres
         // çubuğu konumu tercihi artık düzeni değiştirmez.
         urlBarOnTop = true
@@ -882,17 +876,19 @@ class MainActivity : AppCompatActivity(),
         dialog.show()
     }
 
-    /** Sağ üst 48dp düğmenin son uygulanan kipi (0 tarama, 1 yenile, 2 git). */
+    /** Sağ üst 48dp düğmenin son uygulanan kipi (0 tarama, 1 yenile, 2 git, 3 durdur). */
     private var appliedTopEndMode = -1
 
     /**
-     * Sağ üst düğme: ana sayfada QR tarama, sayfada yenile, düzenlemede "git".
+     * Sağ üst düğme: ana sayfada QR tarama, sayfada yenile (yüklenirken durdur),
+     * düzenlemede "git".
      */
     private fun applyTopEndButton() {
         val home = !::tabs.isInitialized || tabs.current?.isHome != false
         val mode = when {
             editing -> 2
             home -> 0
+            isLoading -> 3
             else -> 1
         }
         if (mode == appliedTopEndMode) return
@@ -900,12 +896,19 @@ class MainActivity : AppCompatActivity(),
         binding.scanButton.visibility = if (editing) View.GONE else View.VISIBLE
         binding.goButton.visibility = if (editing) View.VISIBLE else View.GONE
         if (editing) return
-        if (home) {
-            binding.scanButton.setImageResource(R.drawable.ic_via_scan)
-            binding.scanButton.contentDescription = getString(R.string.qr_scan)
-        } else {
-            binding.scanButton.setImageResource(R.drawable.ic_via_refresh)
-            binding.scanButton.contentDescription = getString(R.string.reload)
+        when (mode) {
+            0 -> {
+                binding.scanButton.setImageResource(R.drawable.ic_via_scan)
+                binding.scanButton.contentDescription = getString(R.string.qr_scan)
+            }
+            3 -> {
+                binding.scanButton.setImageResource(R.drawable.ic_close)
+                binding.scanButton.contentDescription = getString(R.string.stop)
+            }
+            else -> {
+                binding.scanButton.setImageResource(R.drawable.ic_via_refresh)
+                binding.scanButton.contentDescription = getString(R.string.reload)
+            }
         }
     }
 
@@ -1399,7 +1402,7 @@ class MainActivity : AppCompatActivity(),
         val items = listOf(
             MenuSheet.Item(
                 ID_NIGHT, R.drawable.ic_via_night, getString(R.string.night_mode),
-                active = night, keepOpen = true
+                active = night
             ),
             MenuSheet.Item(ID_BOOKMARKS, R.drawable.ic_via_star, getString(R.string.bookmarks)),
             MenuSheet.Item(ID_HISTORY, R.drawable.ic_via_clock, getString(R.string.history)),
@@ -2127,7 +2130,7 @@ class MainActivity : AppCompatActivity(),
         if (state == null) {
             bar.setImageResource(R.drawable.ic_via_search)
             bar.setColorFilter(onSurface)
-            bar.contentDescription = if (editing) null else getString(R.string.search_placeholder)
+            bar.contentDescription = getString(if (editing) R.string.search_engine else R.string.search_placeholder)
             return
         }
         bar.setImageResource(SiteInfoSheet.iconFor(state))
@@ -2423,6 +2426,7 @@ class MainActivity : AppCompatActivity(),
         if (loading == isLoading) return
         isLoading = loading
         updateReloadIcon()
+        applyTopEndButton()
     }
 
     override fun onTitle(tab: Tab, title: String) {

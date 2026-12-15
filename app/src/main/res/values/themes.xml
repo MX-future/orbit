@@ -42,7 +42,7 @@
              için palete o da ayrıca bağlanır. -->
         <item name="alertDialogTheme">@style/ThemeOverlay.Material3.Dialog.Alert</item>
         <item name="colorBackgroundFloating">@color/orbit_surface_container_low</item>
-        <item name="android:colorBackgroundFloating">@color/orbit_surface_container_low</item>
+        <item name="android:colorBackgroundFloating" tools:targetApi="m">@color/orbit_surface_container_low</item>
     </style>
 
     <style name="Theme.Orbit.Fullscreen" parent="Theme.Orbit">

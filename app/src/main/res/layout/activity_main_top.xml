@@ -41,6 +41,7 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/search_placeholder"
                     android:scaleType="center"
                     app:srcCompat="@drawable/ic_via_search"
                     app:tint="?attr/colorOnSurface" />
@@ -74,6 +75,7 @@
                     android:id="@+id/reloadButton"
                     android:layout_width="1dp"
                     android:layout_height="1dp"
+                    android:contentDescription="@string/reload"
                     android:visibility="gone" />
 
                 <!-- Sağ 48dp: tarayıcı; düzenlemede yerini "git" oku alır. -->
@@ -305,12 +307,14 @@
                 android:id="@+id/navBookmark"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
+                android:contentDescription="@null"
                 android:visibility="gone" />
 
             <ImageButton
                 android:id="@+id/navBookmarks"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
+                android:contentDescription="@null"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>

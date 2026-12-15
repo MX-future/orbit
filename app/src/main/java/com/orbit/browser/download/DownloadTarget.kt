@@ -96,6 +96,7 @@ class DownloadTarget(private val context: Context) {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
     private fun createMediaStoreEntry(item: DownloadItem): Uri {
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, item.fileName)
