@@ -5,7 +5,7 @@
 <h1 align="center">Orbit</h1>
 
 <p align="center">
-  <a href="https://github.com/egeeuzun/orbit/releases/latest"><img src="https://img.shields.io/github/v/release/egeeuzun/orbit?label=release" alt="Latest release"></a>
+  <a href="https://github.com/egeeuzun/orbit"><img src="https://img.shields.io/badge/fork%20of-egeeuzun%2Forbit%20(MPL--2.0)-blue" alt="Fork of egeeuzun/orbit, MPL-2.0"></a>
   <a href="https://crates.io/crates/adblock"><img src="https://img.shields.io/badge/adblock--rust-0.13.6-orange" alt="adblock-rust 0.13.6"></a>
   <img src="https://img.shields.io/badge/Android-5.0%2B%20(API%2021)-3DDC84" alt="Android 5.0+ (API 21)">
   <img src="https://img.shields.io/badge/target%20SDK-36-3DDC84" alt="Target SDK 36">
@@ -26,6 +26,36 @@ Material 3 interface with light and dark themes.
 
 Orbit is made to run smoothly on phones with 1 GB of RAM, and works on everything from
 Android 5.0 to the latest release.
+
+## About this fork / 关于本仓库
+
+This repository is a modified fork of **[egeeuzun/orbit](https://github.com/egeeuzun/orbit)**
+maintained by [@MX-future](https://github.com/MX-future), distributed under the
+**Mozilla Public License 2.0** (full text in [LICENSE](LICENSE)). It keeps Orbit's WebView
+engine, Brave `adblock-rust` ad blocking and Kotlin/View architecture, and adds:
+
+- **Via-style browser chrome** — menu sheet, tab sheet, settings page, start page, night-mode
+  and incognito menu states, and the search-engine picker in the search bar are styled after
+  Via Browser.
+- **Video download (MVP)** — sniffs direct media files on pages, shows a floating download
+  button and lists detected videos in a download sheet.
+- **Simplified Chinese** — complete `zh-rCN` translations, plus missing Turkish strings filled in.
+- **New launcher icon** — original planet-and-orbit artwork drawn in Via's flat tri-color style.
+- **Audit pass** — loading-state stop button, dead URL-bar setting removed, lint errors fixed
+  (0 errors), unused layouts removed.
+
+### Open-source references and attribution / 开源参考与致谢
+
+| Project | How it is used | License |
+|---|---|---|
+| [egeeuzun/orbit](https://github.com/egeeuzun/orbit) | Upstream project this repository is forked from; original code and architecture | MPL-2.0 |
+| [Brave `adblock-rust`](https://github.com/brave/adblock-rust) 0.13.6 | Ad-blocking engine called over JNI (patched copy in `rust/adblock-jni/vendor/adblock`) | MPL-2.0 |
+| [uBlock Origin](https://github.com/gorhill/uBlock) / [EasyList](https://easylist.to/) filter lists | Default content-blocking filter lists | GPL-3.0 / CC BY-SA 3.0 (lists) |
+| [Via Browser](https://viayoo.com/) (`mark.via`) | **UI/UX and icon-style reference only** — appearance and interactions were measured on a real device; no Via source code or assets are included. UI icons and the launcher icon are original redraws. | Closed-source / proprietary |
+| QQ Browser | Visual reference for the floating video download button layout only | Closed-source / proprietary |
+| [Eruda](https://github.com/liriliri/eruda) | Built-in in-page developer tools (`app/src/main/assets/eruda`) | MIT |
+| AndroidX / Jetpack, Material Components for Android, Kotlin standard library | Android app libraries | Apache-2.0 |
+| GitHub Octicons | GitHub mark on the About screen | MIT |
 
 ## Screenshots
 
@@ -284,18 +314,27 @@ rust/adblock-jni/ JNI bridge for Brave adblock-rust engine
   Russian filter lists, the Jelly-style interface, and the privacy and signing work that went
   into 2.0.0 ([egeeuzun/orbit#2](https://github.com/egeeuzun/orbit/pull/2)).
 
-Bug reports and pull requests are welcome on [GitHub issues](https://github.com/egeeuzun/orbit/issues).
+- [@MX-future](https://github.com/MX-future): fork maintenance, Via-style UI restyle,
+  video download MVP, Simplified Chinese and Turkish translations, new launcher icon.
+
+Bug reports and pull requests are welcome on [GitHub issues](https://github.com/MX-future/orbit/issues).
 
 ## License
 
-Orbit is distributed under the **Mozilla Public License 2.0 (MPL 2.0)**.
+Orbit and this fork are distributed under the **Mozilla Public License 2.0 (MPL 2.0)**. The full
+license text is in [LICENSE](LICENSE). Corresponding source for this fork is available in this
+repository; upstream source is at [egeeuzun/orbit](https://github.com/egeeuzun/orbit).
 
 | Component | License |
 |---|---|
-| Orbit | MPL 2.0 |
+| Orbit and this fork's modifications | MPL 2.0 |
 | Brave `adblock-rust` 0.13.6 | MPL 2.0 |
 | uBlock Origin filter lists (Raymond Hill and contributors) | GPL 3.0 |
+| Eruda (`assets/eruda`) | MIT |
 | AndroidX and Jetpack libraries | Apache 2.0 |
 | Material Components for Android | Apache 2.0 |
 | Kotlin standard library | Apache 2.0 |
 | GitHub Octicons (GitHub mark on the About screen) | MIT |
+
+Via Browser and QQ Browser are referenced for visual style and interaction inspiration only;
+neither their source code nor their assets are distributed in this repository.
