@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebMessageCompat
@@ -31,8 +32,16 @@ import java.util.Locale
  *    that start loading before page scripts run or that never touch the DOM.
  *
  * The list is cleared on every main-frame navigation ([reset]); a tab switch
- * does not clear it. `DRM`, MSE (`blob:`) and WebRTC playback produce no
- * candidate and therefore no download button.
+ * does not clear it. Candidates tied to a `<video>` element are also retired
+ * when the element leaves the DOM (in-page SPA view switches): the script
+ * reports a per-frame snapshot of the media URLs held by `<video>` elements
+ * ({@code t:"dom"}) and its frames' unload ({@code t:"bye"}). Network-only
+ * candidates stay until navigation. `DRM`, MSE (`blob:`) and WebRTC playback
+ * produce no candidate and therefore no download button.
+ *
+ * On WebViews without `WebMessageListener`/document-start scripts (e.g. 95)
+ * the same script is injected by [injectFallback] and reports through a small
+ * JS interface (`OrbitVideoNative`) instead; the protocol is identical.
  */
 object VideoSniffer {
 
@@ -51,6 +60,10 @@ object VideoSniffer {
 
     private class Entry(val ref: WeakReference<WebView>) {
         val items = ArrayList<Candidate>()
+        /** Per-frame snapshot of the media URLs currently held by `<video>` elements. */
+        val frames = HashMap<String, Set<String>>()
+        /** URLs ever seen on a `<video>` element; only these retire together with the element. */
+        val domLinked = HashSet<String>()
     }
 
     private val entries = ArrayList<Entry>()
@@ -85,31 +98,63 @@ object VideoSniffer {
             prune()
             entries.add(entry)
         }
-        if (!supported) return
-        try {
-            WebViewCompat.addWebMessageListener(
-                web,
-                JS_OBJECT,
-                setOf("*"),
-                object : WebViewCompat.WebMessageListener {
-                    override fun onPostMessage(
-                        view: WebView,
-                        message: WebMessageCompat,
-                        sourceOrigin: Uri,
-                        isMainFrame: Boolean,
-                        replyProxy: JavaScriptReplyProxy
-                    ) {
-                        onScriptMessage(entry, message.data)
-                    }
-                }
-            )
-            WebViewCompat.addDocumentStartJavaScript(web, SNIFF_SCRIPT, setOf("*"))
-        } catch (t: Throwable) {
-            Log.w(TAG, "Video sniffer could not attach: ${t.message}", t)
+        if (supported) {
             try {
-                WebViewCompat.removeWebMessageListener(web, JS_OBJECT)
-            } catch (_: Throwable) {
+                WebViewCompat.addWebMessageListener(
+                    web,
+                    JS_OBJECT,
+                    setOf("*"),
+                    object : WebViewCompat.WebMessageListener {
+                        override fun onPostMessage(
+                            view: WebView,
+                            message: WebMessageCompat,
+                            sourceOrigin: Uri,
+                            isMainFrame: Boolean,
+                            replyProxy: JavaScriptReplyProxy
+                        ) {
+                            onScriptMessage(entry, message.data)
+                        }
+                    }
+                )
+                WebViewCompat.addDocumentStartJavaScript(web, SNIFF_SCRIPT, setOf("*"))
+            } catch (t: Throwable) {
+                Log.w(TAG, "Video sniffer could not attach: ${t.message}", t)
+                try {
+                    WebViewCompat.removeWebMessageListener(web, JS_OBJECT)
+                } catch (_: Throwable) {
+                }
             }
+            return
+        }
+        // Older WebView (e.g. 95) has neither WebMessageListener nor document-start
+        // scripts: the script is injected by [injectFallback] and reports back
+        // through this plain JS interface instead.
+        try {
+            web.addJavascriptInterface(Bridge(entry), BRIDGE)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Video sniffer bridge could not attach: ${t.message}", t)
+        }
+    }
+
+    private class Bridge(private val entry: Entry) {
+        @JavascriptInterface
+        fun postMessage(data: String?) {
+            VideoSniffer.onScriptMessage(entry, data)
+        }
+    }
+
+    /**
+     * Fallback for WebViews without document-start scripts: called from
+     * `onPageStarted` and `onPageFinished` so every document gets the sniffer
+     * (the script itself ignores a second run in the same document). No-op
+     * when the modern script channel is available.
+     */
+    fun injectFallback(web: WebView) {
+        if (supported) return
+        try {
+            web.evaluateJavascript(FALLBACK_SHIM + SNIFF_SCRIPT, null)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Video sniffer fallback could not inject: ${t.message}", t)
         }
     }
 
@@ -139,6 +184,8 @@ object VideoSniffer {
         }
         val had = synchronized(entries) {
             entries.firstOrNull { it.ref.get() === web }?.let { e ->
+                e.frames.clear()
+                e.domLinked.clear()
                 if (e.items.isEmpty()) false else {
                     e.items.clear()
                     true
@@ -209,22 +256,91 @@ object VideoSniffer {
 
     private fun onScriptMessage(entry: Entry, raw: String?) {
         val data = raw ?: return
-        if (data.isEmpty() || data.length > 8192) return
-        val url: String
-        val kind: String
-        val via: String
+        if (data.length < 2 || data.length > 65536) return
+        val o: JSONObject
         try {
-            val o = JSONObject(data)
-            url = o.optString("u")
-            kind = o.optString("k")
-            via = o.optString("v", "video")
+            o = JSONObject(data)
         } catch (_: Throwable) {
             return
         }
+        when (o.optString("t")) {
+            "dom" -> {
+                onDomSnapshot(entry, o)
+                return
+            }
+            "bye" -> {
+                onFrameGone(entry, o.optString("f"))
+                return
+            }
+        }
+        val url = o.optString("u")
+        val kind = o.optString("k")
+        val via = o.optString("v", "video")
         val web = entry.ref.get() ?: return
         val k = if (kind.isEmpty() || kind == "video") mediaKind(url).ifEmpty { "video" } else kind
         if (k !in VIDEO_EXTS && k != "video") return
         addCandidate(web, url, k, via)
+    }
+
+    /**
+     * A frame reports the media URLs its `<video>` elements currently point
+     * at. Candidates that came from a `<video>` element and are no longer in
+     * any frame's snapshot are dropped, so an in-page (SPA) view switch that
+     * removes the player retires its candidate without a main-frame reload.
+     */
+    private fun onDomSnapshot(entry: Entry, o: JSONObject) {
+        val frame = o.optString("f")
+        if (frame.isEmpty()) return
+        val arr = o.optJSONArray("urls") ?: return
+        val urls = HashSet<String>()
+        for (i in 0 until minOf(arr.length(), 32)) {
+            val u = arr.optString(i)
+            if (u.length > MAX_URL_LENGTH) continue
+            if (!u.startsWith("http://") && !u.startsWith("https://")) continue
+            urls.add(u)
+        }
+        val web = entry.ref.get() ?: return
+        var changed = false
+        synchronized(entries) {
+            if (entries.none { it === entry }) return
+            if (urls.isEmpty()) entry.frames.remove(frame) else entry.frames[frame] = urls
+            entry.domLinked.addAll(urls)
+            changed = reconcileLocked(entry, urls)
+        }
+        if (changed) notify(web)
+    }
+
+    /** A frame is unloading (iframe removed or navigated): its DOM claims expire. */
+    private fun onFrameGone(entry: Entry, frame: String) {
+        if (frame.isEmpty()) return
+        val web = entry.ref.get() ?: return
+        val changed = synchronized(entries) {
+            if (entry.frames.remove(frame) == null) false else reconcileLocked(entry, null)
+        }
+        if (changed) notify(web)
+    }
+
+    /**
+     * Keeps [Entry.items] in sync with what the `<video>` elements currently
+     * show: drops candidates tied to a vanished element and (re)adds the URLs
+     * in [added]. Network-only candidates (never seen on an element) are left
+     * untouched. Call while holding [entries]' lock.
+     */
+    private fun reconcileLocked(entry: Entry, added: Set<String>?): Boolean {
+        val before = entry.items.map { it.url }
+        val live = HashSet<String>()
+        for (snapshot in entry.frames.values) live.addAll(snapshot)
+        entry.items.removeAll { it.url in entry.domLinked && it.url !in live }
+        if (added != null) {
+            for (u in added) {
+                if (entry.items.none { it.url == u } && entry.items.size < MAX_PER_PAGE) {
+                    entry.items.add(
+                        Candidate(u, mediaKind(u).ifEmpty { "video" }, "video", SystemClock.elapsedRealtime())
+                    )
+                }
+            }
+        }
+        return entry.items.map { it.url } != before
     }
 
     /** Always ends up on the UI thread: [web.url] and the listener are UI-thread only. */
@@ -261,6 +377,20 @@ object VideoSniffer {
 
     private const val TAG = "VideoSniffer"
     private const val JS_OBJECT = "OrbitVideo"
+    private const val BRIDGE = "OrbitVideoNative"
+
+    /** Routes the script's `window.OrbitVideo.postMessage` to the JS interface on old WebView. */
+    private const val FALLBACK_SHIM = """
+        (function () {
+          if (window.__orbitVideoShim) return;
+          window.__orbitVideoShim = 1;
+          window.OrbitVideo = {
+            postMessage: function (s) {
+              try { window.OrbitVideoNative.postMessage(String(s)); } catch (e) {}
+            }
+          };
+        })();
+    """
 
     /**
      * Document-start sniffer, injected into every frame.
@@ -279,9 +409,14 @@ object VideoSniffer {
           var HTTP = /^https?:\/\//i;
           var EXT = /\.(mp4|m4v|webm|flv|mov|mkv|3gp)(?:$|[?#&])/i;
           var BY_QUERY = /[?&](?:format|type|ext|ft|mime)=(mp4|webm|flv)(?:&|$)/i;
+          var HLS = /\.m3u8(?:$|[?#&])/i;
           var seen = {};
           var count = 0;
           var perfCursor = 0;
+          var fid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+          var domSent = null;
+          var timer = null;
+          var n = 0;
 
           function kindOf(u) {
             var m = EXT.exec(u);
@@ -295,7 +430,7 @@ object VideoSniffer {
               if (!u || typeof u !== 'string') return;
               var s = u.trim();
               if (!HTTP.test(s)) return;                 // blob:, data:, relative
-              if (/\.m3u8(?:$|[?#&])/i.test(s)) return;  // HLS: phase 2
+              if (HLS.test(s)) return;                   // HLS: phase 2
               var k = kind || kindOf(s);
               if (!k) return;
               if (seen[s]) return;
@@ -306,22 +441,63 @@ object VideoSniffer {
             } catch (e) {}
           }
 
-          function fromElement(el) {
+          // Direct media URLs a <video> element points at right now. Same
+          // acceptance rules as before: currentSrc and <source> need a media
+          // extension, a raw src attribute is taken as-is.
+          function mediaOf(el) {
+            var out = [];
             try {
-              if (!el || el.tagName !== 'VIDEO') return;
-              // currentSrc is the source the element actually picked.
+              if (!el || el.tagName !== 'VIDEO') return out;
               var cur = el.currentSrc;
-              if (cur && HTTP.test(cur)) add(cur, '', 'video');
+              if (cur) {
+                cur = cur.trim();
+                if (HTTP.test(cur) && !HLS.test(cur) && kindOf(cur)) out.push(cur);
+              }
               var src = el.getAttribute && el.getAttribute('src');
               if (src) {
-                var abs = el.src || src;
-                if (HTTP.test(abs)) add(abs, kindOf(abs) || 'video', 'video');
+                var abs = (el.src || src).trim();
+                if (abs && HTTP.test(abs) && !HLS.test(abs)) out.push(abs);
               }
               var ss = el.getElementsByTagName('source');
               for (var i = 0; i < ss.length; i++) {
-                var su = ss[i].src || ss[i].getAttribute('src');
-                if (su && HTTP.test(su) && kindOf(su)) add(su, kindOf(su), 'video');
+                var su = (ss[i].src || ss[i].getAttribute('src') || '').trim();
+                if (su && HTTP.test(su) && !HLS.test(su) && kindOf(su)) out.push(su);
               }
+            } catch (e) {}
+            return out;
+          }
+
+          // Snapshot of the media URLs held by <video> elements in this
+          // frame's DOM; posted only when it changes. The native side retires
+          // candidates whose element left the DOM (SPA view switch).
+          function reportDom() {
+            var list = [];
+            try {
+              var els = document.getElementsByTagName('video');
+              for (var i = 0; i < els.length && list.length < 32; i++) {
+                var us = mediaOf(els[i]);
+                for (var j = 0; j < us.length && list.length < 32; j++) {
+                  if (list.indexOf(us[j]) < 0) list.push(us[j]);
+                }
+              }
+            } catch (e) {}
+            var sig = list.join('|');
+            if (sig !== domSent) {
+              domSent = sig;
+              try { api.postMessage(JSON.stringify({ t: 'dom', f: fid, urls: list })); } catch (e) {}
+              if (list.length > 0) ensureTimer();
+            }
+            return list.length;
+          }
+
+          function fromElement(el) {
+            try {
+              if (!el || el.tagName !== 'VIDEO') return;
+              var us = mediaOf(el);
+              for (var i = 0; i < us.length; i++) {
+                add(us[i], kindOf(us[i]) || 'video', 'video');
+              }
+              reportDom();
             } catch (e) {}
           }
 
@@ -383,21 +559,41 @@ object VideoSniffer {
             };
           } catch (e) {}
 
-          function tick() { scanVideos(); scanPerf(); }
+          function tick() {
+            scanVideos();
+            scanPerf();
+            return reportDom();
+          }
+
+          function ensureTimer() {
+            if (timer !== null) return;
+            n = 0;
+            timer = setInterval(function () {
+              var live = tick();
+              n++;
+              // ~60 s of light polling; it keeps going only while <video>
+              // elements are on the page so an SPA switch can still retire
+              // their candidates, and stops on its own afterwards.
+              if (n >= 40 && !live) {
+                clearInterval(timer);
+                timer = null;
+              }
+            }, 1500);
+          }
+
+          // The frame is going away (iframe removed/navigated): drop its claims.
+          try {
+            window.addEventListener('pagehide', function () {
+              try { api.postMessage(JSON.stringify({ t: 'bye', f: fid })); } catch (e) {}
+            }, true);
+          } catch (e) {}
 
           tick();
+          ensureTimer();
           window.addEventListener('load', tick, true);
           document.addEventListener('visibilitychange', function () {
             if (!document.hidden) tick();
           }, true);
-
-          var n = 0;
-          var timer = setInterval(function () {
-            tick();
-            n++;
-            // ~60 s of light polling; media events cover later playback.
-            if (n >= 40) clearInterval(timer);
-          }, 1500);
         })();
     """
 }

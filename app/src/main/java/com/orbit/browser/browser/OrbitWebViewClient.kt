@@ -366,6 +366,9 @@ class OrbitWebViewClient(
             if (prefs.blockWebRtc) view.evaluateJavascript(WebViewFactory.WEBRTC_BLOCK_SCRIPT, null)
             WebViewFactory.perfScriptFallback(prefs)?.let { view.evaluateJavascript(it, null) }
         }
+        // Video indirme (MVP): belge başı betiği olmayan WebView'lerde tarayıcı
+        // betiği burada enjekte edilir; destekleyen WebView'de no-op.
+        if (url != BLANK) VideoSniffer.injectFallback(view)
     }
 
     override fun onPageFinished(view: WebView, url: String) {
@@ -385,6 +388,7 @@ class OrbitWebViewClient(
         callbacks.onPageFinished(tab)
         // Belge başında enjeksiyon desteklenmiyorsa ikinci deneme burada olur.
         injectCosmetic(view, url)
+        if (url != BLANK) VideoSniffer.injectFallback(view)
     }
 
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
