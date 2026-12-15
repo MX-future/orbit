@@ -68,4 +68,6 @@
     <color name="orbit_dot_on">#9E9E9E</color>
     <color name="orbit_dot_off">#DFDFDF</color>
     <color name="orbit_divider">#F0F0F0</color>
+    <!-- Menü hücresi basılı zemini (Via): tam hücre, çok hafif gri. -->
+    <color name="orbit_menu_pressed">#09000000</color>
 </resources>

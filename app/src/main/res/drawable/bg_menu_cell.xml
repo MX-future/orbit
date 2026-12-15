@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Menü hücresi dokunma efekti: orijinal sınırsız (borderless) yuvarlak
-     dalga geri getirildi, yarıçapı 64dp daire ile sınırlandı;
-     daire ikon+etiketin çevresini ortalar (72x84dp hücrede 4/7dp içeride). -->
+<!-- Via 7.3.4 menü hücresi basılı efekti (gerçek cihaz kaydından ölçüldü):
+     hücrenin tamamını (72x84dp) kaplayan, 12dp köşeli yuvarlatılmış dikdörtgen;
+     dolgu çok hafif gri (#09000000, beyaz üzerinde #F6F6F6). Dalga bu maskeye
+     kırpılır, böylece daire değil hücrenin şeklini alır. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="?attr/colorControlHighlight">
+    android:color="@color/orbit_menu_pressed">
     <item android:id="@android:id/mask">
-        <inset
-            android:insetLeft="4dp"
-            android:insetTop="7dp"
-            android:insetRight="4dp"
-            android:insetBottom="13dp">
-            <shape android:shape="oval">
-                <solid android:color="#FFFFFFFF" />
-            </shape>
-        </inset>
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFFFF" />
+            <corners android:radius="12dp" />
+        </shape>
     </item>
 </ripple>
