@@ -190,8 +190,8 @@
     <TextView
         android:id="@+id/videoFab"
         style="@style/VideoDownloadFab"
-        android:layout_gravity="top|end"
-        android:layout_margin="12dp"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="8dp"
         android:visibility="gone" />
 
     <FrameLayout
@@ -207,8 +207,8 @@
         <TextView
             android:id="@+id/videoFabFull"
             style="@style/VideoDownloadFab"
-            android:layout_gravity="top|end"
-            android:layout_margin="16dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="16dp"
             android:visibility="gone" />
     </FrameLayout>
 </FrameLayout>
