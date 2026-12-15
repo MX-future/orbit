@@ -186,6 +186,40 @@
                 android:visibility="gone" />
         </FrameLayout>
 
+        <!-- Düzenleme sırasında klavyenin hemen üstünde beliren motor seçimi.
+             Yatay kaydırılabilir; mevcut motor mavi kapsülle işaretlidir. -->
+        <LinearLayout
+            android:id="@+id/engineBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurface"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:background="@color/orbit_divider" />
+
+            <HorizontalScrollView
+                android:id="@+id/engineScroll"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/engineList"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
         <!-- Alt çubuk: beş eşit yuva, 48dp. -->
         <LinearLayout
             android:id="@+id/bottomBar"

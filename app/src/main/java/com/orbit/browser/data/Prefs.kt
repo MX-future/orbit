@@ -579,7 +579,7 @@ class Prefs(context: Context) {
     }
 
     fun getSearchEngineName(): String =
-        SEARCH_ENGINES.entries.firstOrNull { it.value == searchEngine }?.key ?: "Google"
+        SEARCH_ENGINES.entries.firstOrNull { it.value == searchEngine }?.key ?: "谷歌"
 
     companion object {
         const val DEFAULT_SEARCH = "https://www.google.com/search?q=%s"
@@ -587,10 +587,22 @@ class Prefs(context: Context) {
         /** Yerel başlangıç ekranını temsil eden sözde adres. */
         const val HOME_URL = "orbit://home"
 
+        /**
+         * Arama motoru listesi: Via'daki sıra ve adlar (百度、谷歌、必应、
+         * 秘塔 AI、搜狗、头条、神马、360 搜索、DuckDuckGo) + mevcut ek
+         * motorlar. Anahtar kullanıcıya gösterilen addır; değer `%s` yer
+         * tutuculu arama adresidir.
+         */
         val SEARCH_ENGINES = linkedMapOf(
+            "百度" to "https://www.baidu.com/s?wd=%s",
+            "谷歌" to "https://www.google.com/search?q=%s",
+            "必应" to "https://www.bing.com/search?q=%s",
+            "秘塔 AI" to "https://metaso.cn/?q=%s",
+            "搜狗" to "https://www.sogou.com/web?query=%s",
+            "头条" to "https://so.toutiao.com/search?keyword=%s",
+            "神马" to "https://m.sm.cn/s?q=%s",
+            "360 搜索" to "https://www.so.com/s?q=%s",
             "DuckDuckGo" to "https://duckduckgo.com/?q=%s",
-            "Google" to "https://www.google.com/search?q=%s",
-            "Bing" to "https://www.bing.com/search?q=%s",
             "Brave" to "https://search.brave.com/search?q=%s",
             "Startpage" to "https://www.startpage.com/sp/search?query=%s",
             "Yandex" to "https://yandex.com.tr/search/?text=%s"

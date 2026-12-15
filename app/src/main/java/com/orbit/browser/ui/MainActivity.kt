@@ -4,9 +4,11 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -17,7 +19,10 @@ import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -661,6 +666,7 @@ class MainActivity : AppCompatActivity(),
         })
         binding.suggestions.layoutManager = LinearLayoutManager(this)
         binding.suggestions.adapter = suggestions
+        setupSearchEngineBar()
 
         binding.urlBar.setOnEditorActionListener { v, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_GO ||
@@ -676,7 +682,11 @@ class MainActivity : AppCompatActivity(),
         // Sol ikon (Via: büyüteç / kilit) 48dp düğme olarak üst çubukta;
         // düzenleme dışında site bilgilerini açar, ana sayfada aramaya odaklanır.
         binding.barStart.setOnClickListener {
-            if (binding.urlBar.hasFocus()) return@setOnClickListener
+            // Düzenlemede Via'daki gibi sol büyüteç "搜索引擎" seçicisini açar.
+            if (binding.urlBar.hasFocus()) {
+                showSearchEnginePicker()
+                return@setOnClickListener
+            }
             if (securityIconShown != null) showSiteInfo() else focusUrlBar()
         }
         binding.scanButton.setOnClickListener {
@@ -755,7 +765,121 @@ class MainActivity : AppCompatActivity(),
         binding.editScrim.visibility = if (editing) View.VISIBLE else View.GONE
         // Via'da klavye açılınca alt çubuk kaybolur; sayfa alanı klavyeye kadar uzanır.
         binding.bottomBar.visibility = if (editing) View.GONE else View.VISIBLE
+        binding.engineBar.visibility = if (editing) View.VISIBLE else View.GONE
+        if (editing) refreshEngineChips()
         applyTopEndButton()
+    }
+
+    /** Bu MainActivity'de oluşturulan motor kapsüller listesi. */
+    private val engineChips = ArrayList<Pair<String, TextView>>()
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
+
+    /**
+     * Düzenleme sırasında klavyenin üstünde görünen yatay motor seçici.
+     * Via'daki "搜索引擎" mantığı: tek dokunuşla motor değişir ve tercih
+     * kalıcı olur; yazılmış sorgu varsa öneriler yeni motorla tazelenir.
+     */
+    private fun setupSearchEngineBar() {
+        binding.engineList.removeAllViews()
+        engineChips.clear()
+        val variant = MaterialColors.getColor(
+            binding.engineList, com.google.android.material.R.attr.colorOnSurfaceVariant
+        )
+        val primary = MaterialColors.getColor(
+            binding.engineList, androidx.appcompat.R.attr.colorPrimary
+        )
+        val textColors = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
+            intArrayOf(primary, variant)
+        )
+        val padH = dp(14)
+        for (name in Prefs.SEARCH_ENGINES.keys) {
+            val chip = TextView(this).apply {
+                text = name
+                textSize = 13f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                setTextColor(textColors)
+                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_engine_chip)
+                isClickable = true
+                isFocusable = true
+                setPadding(padH, 0, padH, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(32)
+                ).apply { marginEnd = dp(6) }
+                setOnClickListener { selectSearchEngine(name) }
+            }
+            binding.engineList.addView(chip)
+            engineChips.add(name to chip)
+        }
+        refreshEngineChips()
+    }
+
+    private fun refreshEngineChips() {
+        val current = prefs.searchEngine
+        val currentName = Prefs.SEARCH_ENGINES.entries.firstOrNull { it.value == current }?.key
+        var selected: TextView? = null
+        for ((name, chip) in engineChips) {
+            val on = name == currentName
+            chip.isSelected = on
+            if (on) selected = chip
+        }
+        val target = selected ?: return
+        // Seçili motor zaten görünüyorsa kaydırma; 360 搜索 gibi sağdakiler
+        // için yalnız gerektiği kadar kaydırılır.
+        binding.engineScroll.post {
+            val scroll = binding.engineScroll
+            val pad = dp(12)
+            val viewLeft = scroll.scrollX
+            val viewRight = viewLeft + scroll.width
+            val want = when {
+                target.left < viewLeft + pad -> target.left - pad
+                target.right > viewRight - pad -> target.right - scroll.width + pad
+                else -> -1
+            }
+            if (want >= 0) scroll.smoothScrollTo(want.coerceAtLeast(0), 0)
+        }
+    }
+
+    private fun selectSearchEngine(name: String) {
+        val url = Prefs.SEARCH_ENGINES[name] ?: return
+        if (prefs.searchEngine == url) return
+        prefs.searchEngine = url
+        hintEngineUrl = null
+        refreshEngineChips()
+        if (editing) updateSearchHint()
+        // Açık sorgu varsa öneriler yeni motora göre hemen yenilenir.
+        binding.urlBar.removeCallbacks(suggestRunnable)
+        val query = binding.urlBar.text?.toString().orEmpty()
+        if (editing && query.length >= 2) {
+            ++suggestToken
+            requestSuggestions()
+        }
+    }
+
+    /** Via'daki sol büyüteç: tek seçimli "搜索引擎" penceresi. */
+    private fun showSearchEnginePicker() {
+        val names = Prefs.SEARCH_ENGINES.keys.toTypedArray()
+        val values = Prefs.SEARCH_ENGINES.values.toList()
+        val checked = values.indexOf(prefs.searchEngine)
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        // Via gibi pencere açılırken klavye gizlenir; kapanınca geri gelir.
+        imm.hideSoftInputFromWindow(binding.urlBar.windowToken, 0)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.search_engine)
+            .setSingleChoiceItems(names, checked) { d, which ->
+                selectSearchEngine(names[which])
+                d.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.setOnDismissListener {
+            if (editing && binding.urlBar.hasFocus()) {
+                imm.showSoftInput(binding.urlBar, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+        dialog.show()
     }
 
     /** Sağ üst 48dp düğmenin son uygulanan kipi (0 tarama, 1 yenile, 2 git). */
