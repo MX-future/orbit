@@ -7,4 +7,43 @@
     <string name="video_sheet_hint_host">在 %1$s 发现可直接下载的视频文件</string>
     <string name="video_sheet_untitled">%1$s 视频</string>
     <string name="video_download_action">下载</string>
+
+    <!-- Via-style chrome -->
+    <string name="night_mode">夜间模式</string>
+    <string name="close_menu">收起</string>
+    <string name="zoom_in">放大</string>
+    <string name="zoom_out">缩小</string>
+    <string name="search_placeholder">搜索</string>
+    <string name="add_shortcut">添加快捷方式</string>
+
+    <!-- Via-style menu / tabs / bar labels -->
+    <string name="back">后退</string>
+    <string name="forward">前进</string>
+    <string name="reload">刷新</string>
+    <string name="tabs">标签</string>
+    <string name="menu">菜单</string>
+    <string name="home">主页</string>
+    <string name="new_tab">新标签页</string>
+    <string name="new_incognito_tab">隐身</string>
+    <string name="close_tab">关闭标签页</string>
+    <string name="close_all_tabs">关闭全部标签页</string>
+    <string name="qr_scan">扫一扫</string>
+    <string name="bookmarks">书签</string>
+    <string name="history">历史</string>
+    <string name="downloads_title">下载</string>
+    <string name="share">分享</string>
+    <string name="add_bookmark">添加书签</string>
+    <string name="remove_bookmark">移除书签</string>
+    <string name="desktop_site">电脑模式</string>
+    <string name="find_in_page">页内查找</string>
+    <string name="settings">设置</string>
+    <string name="translate_page">翻译</string>
+    <string name="add_to_home">添加到桌面</string>
+    <string name="print_page">打印</string>
+    <string name="view_source">查看源码</string>
+    <string name="devtools">开发者工具</string>
+    <string name="shield_title">广告拦截</string>
+    <string name="exit">退出</string>
+    <string name="cancel">取消</string>
+    <string name="ok">确定</string>
 </resources>

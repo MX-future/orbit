@@ -49,7 +49,6 @@ import com.orbit.browser.browser.WebViewFactory
 import com.orbit.browser.data.BrowserDb
 import com.orbit.browser.data.BrowsingData
 import com.orbit.browser.data.Prefs
-import com.orbit.browser.databinding.ActivityMainBinding
 import com.orbit.browser.databinding.ActivityMainTopBinding
 import com.orbit.browser.media.MediaKeepAliveService
 import com.orbit.browser.media.MediaPlaybackTracker
@@ -60,7 +59,7 @@ class MainActivity : AppCompatActivity(),
     OrbitWebViewClient.Callbacks,
     OrbitChromeClient.Host {
 
-    private lateinit var binding: ActivityMainBinding
+    private lateinit var binding: ActivityMainTopBinding
     private lateinit var prefs: Prefs
 
     /** Sitelerin kamera / mikrofon / konum istekleri (bkz. [PermissionPrompter]). */
@@ -272,10 +271,12 @@ class MainActivity : AppCompatActivity(),
         val earlyPrefs = Prefs(this)
         val sw = resources.configuration.smallestScreenWidthDp
         appliedUrlBarPosition = earlyPrefs.urlBarPosition
-        urlBarOnTop = earlyPrefs.effectiveUrlBarPosition(sw) == Prefs.URL_BAR_TOP
-        val layoutRes = if (urlBarOnTop) R.layout.activity_main_top else R.layout.activity_main
+        // Via tarzı tek satırlık üst çubuk her cihazda kullanılır; adres
+        // çubuğu konumu tercihi artık düzeni değiştirmez.
+        urlBarOnTop = true
+        val layoutRes = R.layout.activity_main_top
         val rootView = layoutInflater.inflate(layoutRes, null)
-        binding = ActivityMainBinding.bind(rootView)
+        binding = ActivityMainTopBinding.bind(rootView)
         setContentView(rootView)
         setupSystemBars()
         // Pencere arka planı çizimini kaldır: üstteki düzenler tüm ekranı
@@ -304,7 +305,6 @@ class MainActivity : AppCompatActivity(),
 
         setupUrlBar()
         setupNavBar()
-        setupTabStrip()
         setupHome()
         setupBackHandling()
 
@@ -396,18 +396,6 @@ class MainActivity : AppCompatActivity(),
         val currentNightMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         if (appliedNightMode != -1 && appliedNightMode != currentNightMode) {
             appliedNightMode = currentNightMode
-            recreate()
-            return
-        }
-        // Kullanıcı Ayarlar'da adres çubuğu konumunu değiştirmiş olabilir;
-        // etkin konum (auto → mevcut ekran için hesaplanmış) değişmişse
-        // yeni layout'u seçmek için activity'yi yeniden yarat.
-        val nowEffective = prefs.effectiveUrlBarPosition(
-            resources.configuration.smallestScreenWidthDp
-        )
-        val wasEffective = if (urlBarOnTop) Prefs.URL_BAR_TOP else Prefs.URL_BAR_BOTTOM
-        if (nowEffective != wasEffective) {
-            appliedUrlBarPosition = prefs.urlBarPosition
             recreate()
             return
         }
@@ -582,7 +570,9 @@ class MainActivity : AppCompatActivity(),
         // `navigationBarColor` renkleriyle. Alt çubuklu düzende gezinme
         // şeridini ve yan boşlukları alt kabın kendi zemini kaplar.
         val surface = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurface)
-        val barColor = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurfaceContainer)
+        // Via düzeninde hem üst hem alt çubuk beyaz (yüzey) — gezinme şeridi
+        // arkası da aynı renkle boyanır.
+        val barColor = surface
         // onResume her dönüşte burayı yeniden çağırır; insetler değişmediyse
         // sistem onları yeniden göndermez. Yeni (boş) bir şerit konursa durum
         // çubuğunun arkası siyah kalıyor ve koyu simgeler görünmez oluyordu
@@ -683,17 +673,21 @@ class MainActivity : AppCompatActivity(),
             } else false
         }
 
-        // Kilit simgesine dokunmak site bilgilerini açar; adres çubuğu odak almaz.
-        binding.urlBar.setOnTouchListener { v, e ->
-            val icon = securityIconShown
-            if (icon == null || binding.urlBar.hasFocus()) return@setOnTouchListener false
-            val zone = v.paddingStart + binding.urlBar.compoundDrawablePadding + (30 * resources.displayMetrics.density).toInt()
-            val inZone = if (v.layoutDirection == View.LAYOUT_DIRECTION_RTL) e.x > v.width - zone else e.x < zone
-            if (!inZone) return@setOnTouchListener false
-            if (e.action == android.view.MotionEvent.ACTION_UP) showSiteInfo()
-            true
+        // Sol ikon (Via: büyüteç / kilit) 48dp düğme olarak üst çubukta;
+        // düzenleme dışında site bilgilerini açar, ana sayfada aramaya odaklanır.
+        binding.barStart.setOnClickListener {
+            if (binding.urlBar.hasFocus()) return@setOnClickListener
+            if (securityIconShown != null) showSiteInfo() else focusUrlBar()
+        }
+        binding.scanButton.setOnClickListener { scanQr() }
+        binding.goButton.setOnClickListener { submitUrlBar() }
+        binding.editScrim.setOnClickListener {
+            hideSuggestions()
+            hideKeyboard()
         }
         binding.urlBar.setOnFocusChangeListener { _, hasFocus ->
+            setEditing(hasFocus)
+            updateSearchHint()
             updateSecurityIndicator(tabs.current, tabs.current?.isHome != false)
             if (hasFocus) {
                 isProgrammaticTextChange = true
@@ -749,6 +743,39 @@ class MainActivity : AppCompatActivity(),
         }
     }
 
+    /** Düzenleme kipi: üst çubukta tarama yerine "git" oku, sayfa örtüsü, alt çubuk gizli. */
+    private var editing = false
+
+    private fun setEditing(editing: Boolean) {
+        if (this.editing == editing) return
+        this.editing = editing
+        binding.scanButton.visibility = if (editing) View.GONE else View.VISIBLE
+        binding.goButton.visibility = if (editing) View.VISIBLE else View.GONE
+        binding.editScrim.visibility = if (editing) View.VISIBLE else View.GONE
+        // Via'da klavye açılınca alt çubuk kaybolur; sayfa alanı klavyeye kadar uzanır.
+        binding.bottomBar.visibility = if (editing) View.GONE else View.VISIBLE
+    }
+
+    /** Ana sayfa kapsülü / sol büyüteç: adres çubuğunu düzenlemeye açar. */
+    private fun focusUrlBar() {
+        binding.urlBar.requestFocus()
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.showSoftInput(binding.urlBar, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    /** Düzenlemede sağdaki ok: yazılanı yükler ya da arar. */
+    private fun submitUrlBar() {
+        val text = binding.urlBar.text?.toString().orEmpty()
+        if (text.isBlank()) {
+            hideSuggestions()
+            hideKeyboard()
+            return
+        }
+        load(UrlUtils.normalizeOrSearch(text, prefs.searchEngine))
+        hideSuggestions()
+        hideKeyboard()
+    }
+
     private fun requestSuggestions() {
         if (!binding.urlBar.hasFocus() || isFinishing) return
         val query = binding.urlBar.text?.toString().orEmpty()
@@ -764,17 +791,15 @@ class MainActivity : AppCompatActivity(),
         }
     }
 
-    /** Geri/ileri düğmeleri çubukta mı (tablet genişliği), yoksa menüde mi (telefon)? */
+    /** Via düzeninde geri/ileri her zaman çubukta (menüde satır yok). */
     private val navButtonsInBar: Boolean
-        get() = resources.configuration.smallestScreenWidthDp >= Prefs.TABLET_SW_THRESHOLD_DP
+        get() = true
 
     private fun setupNavBar() {
-        if (navButtonsInBar) {
-            binding.navBack.visibility = View.VISIBLE
-            binding.navForward.visibility = View.VISIBLE
-            binding.navBack.setOnClickListener { goBack() }
-            binding.navForward.setOnClickListener { goForward() }
-        }
+        binding.navBack.visibility = View.VISIBLE
+        binding.navForward.visibility = View.VISIBLE
+        binding.navBack.setOnClickListener { goBack() }
+        binding.navForward.setOnClickListener { goForward() }
         binding.navHome.setOnClickListener { load(Prefs.HOME_URL) }
         binding.navTabs.setOnClickListener { showTabs() }
         binding.navMenu.setOnClickListener { showMenu() }
@@ -908,12 +933,7 @@ class MainActivity : AppCompatActivity(),
         binding.homeView.onShortcutClick = { url -> load(url) }
         binding.homeView.onShortcutLongClick = { entry, pinned -> showShortcutOptions(entry, pinned) }
         binding.homeView.onAddShortcut = { showShortcutEditor(null) }
-        binding.homeView.onQrClick = { scanQr() }
-        binding.homeView.onSearchBoxClick = {
-            binding.urlBar.requestFocus()
-            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.showSoftInput(binding.urlBar, InputMethodManager.SHOW_IMPLICIT)
-        }
+        binding.homeView.onSearchBoxClick = { focusUrlBar() }
     }
 
     private fun setupBackHandling() {
@@ -922,6 +942,10 @@ class MainActivity : AppCompatActivity(),
                 when {
                     customView != null -> onHideCustomView()
                     findBarOpen -> closeFindBar()
+                    binding.urlBar.hasFocus() -> {
+                        hideSuggestions()
+                        hideKeyboard()
+                    }
                     binding.suggestions.visibility == View.VISIBLE -> {
                         hideSuggestions()
                         binding.urlBar.clearFocus()
@@ -992,12 +1016,13 @@ class MainActivity : AppCompatActivity(),
         if (appliedCanBack != canBack) {
             appliedCanBack = canBack
             binding.navBack.isEnabled = canBack
-            binding.navBack.alpha = if (canBack) 1f else 0.38f
+            // Via geri/ileri oklarını soluklaştırmaz; her zaman koyu kalır.
+            binding.navBack.alpha = 1f
         }
         if (appliedCanForward != canForward) {
             appliedCanForward = canForward
             binding.navForward.isEnabled = canForward
-            binding.navForward.alpha = if (canForward) 1f else 0.38f
+            binding.navForward.alpha = 1f
         }
     }
 
@@ -1091,10 +1116,14 @@ class MainActivity : AppCompatActivity(),
                 binding.homeView.visibility = View.GONE
             }
             if (!binding.urlBar.hasFocus() || tabChanged) {
+                // Via gibi sayfa başlığı gösterilir (yoksa adres). Düzenleme
+                // odağı alınınca [setupUrlBar] adresi yazar.
                 val displayUrl = UrlUtils.forDisplay(tab?.displayUrl())
-                if (binding.urlBar.text.toString() != displayUrl) {
+                val title = tab?.title
+                val shown = if (!title.isNullOrBlank()) title else displayUrl
+                if (binding.urlBar.text.toString() != shown) {
                     isProgrammaticTextChange = true
-                    binding.urlBar.setText(displayUrl)
+                    binding.urlBar.setText(shown)
                     isProgrammaticTextChange = false
                 }
             }
@@ -1107,18 +1136,8 @@ class MainActivity : AppCompatActivity(),
 
         tabStrip?.update(tabs.tabs, tab)
 
-        if (barBookmark != null) {
-            // Tablette yenile geri/ilerinin yanında: kaybolursa çubuk kayar,
-            // bu yüzden ana sayfada yalnız soluklaşır.
-            binding.reloadButton.isEnabled = !home
-            binding.reloadButton.alpha = if (home) 0.38f else 1f
-        } else {
-            val reloadVis = if (home) View.GONE else View.VISIBLE
-            if (binding.reloadButton.visibility != reloadVis) {
-                binding.reloadButton.visibility = reloadVis
-            }
-        }
-        updateReloadIcon()
+        // Yenile düğmesi üst çubukta görünmez (Via'da yok): sayfa menüsündeki
+        // "Yenile" ve geri tuşu aynı işi yapar; gizli düğme yalnız kod yolu.
         updateNavButtons(tab, home)
         updateBarBookmark(tab, home)
         updateSecurityIndicator(tab, home)
@@ -1145,11 +1164,16 @@ class MainActivity : AppCompatActivity(),
             hintEngineUrl = engineUrl
             hintText = getString(R.string.search_or_type_url, prefs.getSearchEngineName())
         }
-        val hint = hintText
+        // Via: ana sayfada "主页", düzenlemede "搜索" (ikisi de koyu metin).
+        val home = ::tabs.isInitialized && tabs.current?.isHome == true
+        val hint = when {
+            editing -> getString(R.string.search_placeholder)
+            home -> getString(R.string.home)
+            else -> hintText
+        }
         if (binding.urlBar.hint != hint) {
             binding.urlBar.hint = hint
         }
-        binding.homeView.setSearchHint(hint)
     }
 
     private fun engineStatusLine(): String = when (adblock.state) {
@@ -1214,53 +1238,58 @@ class MainActivity : AppCompatActivity(),
         val shieldAllowlisted = shieldHost.isNotEmpty() && prefs.isAllowlisted(shieldHost)
         val shieldBlocking = prefs.adBlockEnabled && !shieldAllowlisted
 
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        // Via tarzı 5 sütunluk ızgara: ilk 10 öğe 1. sayfa, sonrakiler 2. sayfa.
+        // Çıkış kartın üst şeridinde güç düğmesi olarak çizilir.
         val items = listOf(
             MenuSheet.Item(
-                ID_SHIELD,
-                if (shieldBlocking) R.drawable.ic_shield else R.drawable.ic_shield_off,
-                getString(R.string.shield_title)
+                ID_NIGHT, R.drawable.ic_via_night, getString(R.string.night_mode),
+                active = night, keepOpen = true
             ),
-            MenuSheet.Item(ID_NEW_TAB, R.drawable.ic_add, getString(R.string.new_tab)),
-            MenuSheet.Item(
-                ID_NEW_INCOGNITO, R.drawable.ic_incognito,
-                getString(R.string.new_incognito_tab)
-            ),
+            MenuSheet.Item(ID_BOOKMARKS, R.drawable.ic_via_star, getString(R.string.bookmarks)),
+            MenuSheet.Item(ID_HISTORY, R.drawable.ic_via_clock, getString(R.string.history)),
+            MenuSheet.Item(ID_DOWNLOADS, R.drawable.ic_via_download, getString(R.string.downloads_title)),
+            MenuSheet.Item(ID_NEW_INCOGNITO, R.drawable.ic_via_ghost, getString(R.string.new_incognito_tab)),
+            MenuSheet.Item(ID_SHARE, R.drawable.ic_via_share, getString(R.string.share), enabled = hasPage),
             MenuSheet.Item(
                 ID_BOOKMARK,
-                if (bookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
+                if (bookmarked) R.drawable.ic_via_star_filled else R.drawable.ic_via_star,
                 getString(if (bookmarked) R.string.remove_bookmark else R.string.add_bookmark),
                 enabled = hasPage,
                 active = bookmarked
             ),
-            MenuSheet.Item(ID_BOOKMARKS, R.drawable.ic_bookmark, getString(R.string.bookmarks)),
-            MenuSheet.Item(ID_HISTORY, R.drawable.ic_history, getString(R.string.history)),
-            MenuSheet.Item(ID_DOWNLOADS, R.drawable.ic_download, getString(R.string.downloads_title)),
-            MenuSheet.Item(ID_QR, R.drawable.ic_qr, getString(R.string.qr_scan)),
             MenuSheet.Item(
-                ID_ZOOM, R.drawable.ic_zoom_in, getString(R.string.zoom),
-                enabled = hasPage && web != null,
-                zoom = MenuSheet.Zoom(
-                    if (tab != null && hasPage) pageZoomOf(tab) else Prefs.PAGE_ZOOM_DEFAULT
-                ) { delta -> if (tab != null && hasPage) stepPageZoom(tab, delta) else Prefs.PAGE_ZOOM_DEFAULT }
-            ),
-            MenuSheet.Item(
-                ID_FIND, R.drawable.ic_find, getString(R.string.find_in_page),
-                enabled = hasPage
-            ),
-            MenuSheet.Item(ID_TRANSLATE, R.drawable.ic_translate, getString(R.string.translate_page),
-                enabled = hasPage
-            ),
-            MenuSheet.Item(
-                ID_ADD_HOME, R.drawable.ic_add, getString(R.string.add_to_home),
-                enabled = hasPage
-            ),
-            MenuSheet.Item(
-                ID_DESKTOP, R.drawable.ic_desktop, getString(R.string.desktop_site),
+                ID_DESKTOP, R.drawable.ic_via_monitor, getString(R.string.desktop_site),
                 enabled = web != null && hasPage,
                 active = tab?.desktopMode == true
             ),
             MenuSheet.Item(
-                ID_SHARE, R.drawable.ic_share, getString(R.string.share),
+                ID_FIND, R.drawable.ic_via_search, getString(R.string.find_in_page),
+                enabled = hasPage
+            ),
+            MenuSheet.Item(ID_SETTINGS, R.drawable.ic_via_hexagon, getString(R.string.settings)),
+            // 2. sayfa
+            MenuSheet.Item(ID_NEW_TAB, R.drawable.ic_via_plus, getString(R.string.new_tab)),
+            MenuSheet.Item(
+                ID_ZOOM_OUT, R.drawable.ic_via_zoom_out, getString(R.string.zoom_out),
+                enabled = hasPage && web != null, keepOpen = true
+            ),
+            MenuSheet.Item(
+                ID_ZOOM_IN, R.drawable.ic_via_zoom_in, getString(R.string.zoom_in),
+                enabled = hasPage && web != null, keepOpen = true
+            ),
+            MenuSheet.Item(
+                ID_RELOAD, R.drawable.ic_refresh, getString(R.string.reload),
+                enabled = hasPage && web != null
+            ),
+            MenuSheet.Item(ID_QR, R.drawable.ic_qr, getString(R.string.qr_scan)),
+            MenuSheet.Item(
+                ID_TRANSLATE, R.drawable.ic_translate, getString(R.string.translate_page),
+                enabled = hasPage
+            ),
+            MenuSheet.Item(
+                ID_ADD_HOME, R.drawable.ic_add, getString(R.string.add_to_home),
                 enabled = hasPage
             ),
             MenuSheet.Item(
@@ -1275,13 +1304,39 @@ class MainActivity : AppCompatActivity(),
                 ID_DEVTOOLS, R.drawable.ic_devtools, getString(R.string.devtools),
                 enabled = hasPage && web != null
             ),
-            MenuSheet.Item(ID_SETTINGS, R.drawable.ic_settings, getString(R.string.settings)),
-            MenuSheet.Item(ID_EXIT, R.drawable.ic_exit, getString(R.string.exit))
+            // 3. sayfa
+            MenuSheet.Item(
+                ID_SHIELD,
+                if (shieldBlocking) R.drawable.ic_shield else R.drawable.ic_shield_off,
+                getString(R.string.shield_title)
+            ),
+            MenuSheet.Item(
+                ID_ADD_SHORTCUT, R.drawable.ic_via_plus, getString(R.string.add_shortcut)
+            ),
+            MenuSheet.Item(ID_EXIT, R.drawable.ic_via_power, getString(R.string.exit), topAction = true)
         )
 
         val onPick: (Int) -> Unit = { id ->
             when (id) {
+                ID_NIGHT -> {
+                    // Via'daki gibi tek dokunuşta açık/koyu tema; AppCompat
+                    // recreate eder, onResume gece modu değişimini yakalar.
+                    val next = if (night) 1 else 2
+                    prefs.theme = next
+                    androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                        if (next == 2) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                        else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                    )
+                }
+                ID_ZOOM_IN -> if (tab != null && hasPage && web != null) {
+                    toast(getString(R.string.zoom_percent, stepPageZoom(tab, 1)))
+                }
+                ID_ZOOM_OUT -> if (tab != null && hasPage && web != null) {
+                    toast(getString(R.string.zoom_percent, stepPageZoom(tab, -1)))
+                }
                 ID_SHIELD -> showShieldDialog()
+                ID_RELOAD -> binding.reloadButton.performClick()
+                ID_ADD_SHORTCUT -> showShortcutEditor(null)
                 ID_NEW_TAB -> { hideKeyboard(); hideSuggestions(); tabs.newTab(Prefs.HOME_URL); refreshChromeNow() }
                 ID_NEW_INCOGNITO -> {
                     hideKeyboard()
@@ -1345,7 +1400,7 @@ class MainActivity : AppCompatActivity(),
         )
         // Yer imi satırı telefonda menünün ikon satırında, tablette çubukta.
         val shown = if (nav == null && barBookmark == null) items else items.filter { it.id != ID_BOOKMARK }
-        if (urlBarOnTop) menu.showAsDropdown(binding.navMenu, shown, nav, onPick) else menu.show(shown, nav, onPick)
+        menu.show(shown, nav, onPick)
     }
 
     /** Sekmedeki sitenin geçerli sayfa yakınlaştırması. */
@@ -1878,27 +1933,38 @@ class MainActivity : AppCompatActivity(),
         }
     }
 
-    /** Odaksız adres çubuğunun başında kilit / uyarı simgesi. */
+    /** Adres çubuğu başına en son çizilen simge ("search" ya da güvenlik durumu). */
+    private var appliedStartIcon: Any? = null
+
+    /**
+     * Üst çubuğun sol 48dp düğmesi: düzenlemede ve ana sayfada büyüteç,
+     * sayfada kilit / uyarı (site bilgileri). Via'daki konumun aynısı.
+     */
     private fun updateSecurityIndicator(tab: Tab?, home: Boolean) {
-        val state = if (binding.urlBar.hasFocus()) null else securityState(tab, home)
-        if (state == securityIconShown) return
+        val state = if (editing) null else securityState(tab, home)
+        val key: Any = when {
+            editing -> "editing"
+            state != null -> state
+            else -> "search"
+        }
+        if (key == appliedStartIcon) return
+        appliedStartIcon = key
         securityIconShown = state
-        val bar = binding.urlBar
+        val bar = binding.barStart
+        val onSurface = com.google.android.material.color.MaterialColors.getColor(
+            bar, com.google.android.material.R.attr.colorOnSurface
+        )
         if (state == null) {
-            bar.setCompoundDrawablesRelative(null, null, null, null)
-            bar.contentDescription = null
+            bar.setImageResource(R.drawable.ic_via_search)
+            bar.setColorFilter(onSurface)
+            bar.contentDescription = if (editing) null else getString(R.string.search_placeholder)
             return
         }
-        val size = (18 * resources.displayMetrics.density).toInt()
-        val icon = androidx.core.content.ContextCompat.getDrawable(this, SiteInfoSheet.iconFor(state))!!.mutate()
-        icon.setTint(
-            if (state == SiteInfoSheet.Security.SECURE)
-                com.google.android.material.color.MaterialColors.getColor(bar, com.google.android.material.R.attr.colorOnSurfaceVariant)
-            else SiteInfoSheet.colorFor(state)
+        bar.setImageResource(SiteInfoSheet.iconFor(state))
+        bar.setColorFilter(
+            if (state == SiteInfoSheet.Security.SECURE) onSurface else SiteInfoSheet.colorFor(state)
         )
-        icon.setBounds(0, 0, size, size)
-        bar.compoundDrawablePadding = (8 * resources.displayMetrics.density).toInt()
-        bar.setCompoundDrawablesRelative(icon, null, null, null)
+        bar.contentDescription = getString(R.string.site_info)
     }
 
     private fun showSiteInfo() {
@@ -2482,6 +2548,11 @@ class MainActivity : AppCompatActivity(),
         const val ID_QR = 17
         const val ID_VIEW_SOURCE = 18
         const val ID_DEVTOOLS = 19
+        const val ID_ZOOM_IN = 20
+        const val ID_ZOOM_OUT = 21
+        const val ID_NIGHT = 22
+        const val ID_RELOAD = 23
+        const val ID_ADD_SHORTCUT = 24
         private const val ERUDA_ASSET = "eruda/eruda.js"
         private val ERUDA_FONT_RE = Regex(
             """@font-face\{font-family:([a-z-]+);src:url\(\\?'data:application/x-font-woff;charset=utf-8;base64,([A-Za-z0-9+/=]+)"""

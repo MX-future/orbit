@@ -44,10 +44,8 @@ class HomeView @JvmOverloads constructor(
     /** Izgaranın sonundaki "+" kutucuğuna dokunuldu. */
     var onAddShortcut: (() -> Unit)? = null
 
+    /** Ana sayfadaki arama kapsülüne dokunuldu (düzenleme kipine geçer). */
     var onSearchBoxClick: (() -> Unit)? = null
-
-    /** Arama kutusunun sonundaki QR düğmesi. */
-    var onQrClick: (() -> Unit)? = null
 
     /** Ekran genişliğine göre değişen kısayol sütunu sayısı (telefon 4,
      *  tablet 6, büyük tablet 8). */
@@ -68,7 +66,6 @@ class HomeView @JvmOverloads constructor(
         binding.shortcutGrid.adapter = adapter
         binding.shortcutGrid.setHasFixedSize(true)
         binding.homeSearchBox.setOnClickListener { onSearchBoxClick?.invoke() }
-        binding.homeQr.setOnClickListener { onQrClick?.invoke() }
     }
 
     // ---------------------------------------------------------- arka plan fotoğrafı
@@ -131,6 +128,18 @@ class HomeView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         updateBgMatrix()
         updateBackground()
+        applyLogoPosition(h)
+    }
+
+    /** Via ana sayfası: logo kutusunun üstü sayfa alanının %29,8'inde. */
+    private fun applyLogoPosition(h: Int) {
+        if (h <= 0) return
+        val lp = binding.homeLogo.layoutParams as LayoutParams
+        val target = (h * LOGO_TOP_RATIO).toInt()
+        if (lp.topMargin != target) {
+            lp.topMargin = target
+            binding.homeLogo.layoutParams = lp
+        }
     }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
@@ -153,22 +162,12 @@ class HomeView @JvmOverloads constructor(
         super.dispatchDraw(canvas)
     }
 
-    /** Motor durumu satırı; boşsa yerine "geçmiş yok" metni gösterilir. */
-    private var status: String = ""
-
+    /**
+     * Via ana sayfasında motor durumu satırı yok; eski çağrı yerleri için
+     * boş bırakılır.
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun setStatus(text: String) {
-        status = text
-        // Aynı metni yeniden atamak da TextView'i ölçüp çizdirir; sık
-        // çağrılan arayüz tazelemesinde değişmemişse dokunulmaz.
-        if (text.isNotEmpty() && binding.homeStatus.text.toString() != text) {
-            binding.homeStatus.text = text
-        }
-    }
-
-    fun setSearchHint(hint: String) {
-        if (binding.homeSearchHint.text.toString() != hint) {
-            binding.homeSearchHint.text = hint
-        }
     }
 
     /**
@@ -182,7 +181,8 @@ class HomeView @JvmOverloads constructor(
         val hidden = prefs.hiddenShortcutHosts
         val pinnedHosts = HashSet<String>(pinned.size * 2)
         for (entry in pinned) pinnedHosts.add(UrlUtils.host(entry.url))
-        db.topSitesAsync(columns * 3) { sites ->
+        // En fazla 2 satır: logo + arama kapsülü ekranın üstünde kalır.
+        db.topSitesAsync(columns * 2) { sites ->
             // Kaldırılan ve zaten sabitlenmiş siteler geçmiş listesinden düşer.
             val auto = ArrayList<BrowserDb.Entry>(sites.size)
             for (site in sites) {
@@ -191,10 +191,8 @@ class HomeView @JvmOverloads constructor(
                 auto.add(site)
             }
             adapter.submit(pinned, auto)
-            binding.homeStatus.visibility = View.VISIBLE
-            if (pinned.isEmpty() && auto.isEmpty() && status.isEmpty()) {
-                binding.homeStatus.text = context.getString(R.string.home_empty)
-            }
+            // Via gibi temiz ana sayfa: kısayol yoksa ızgara hiç görünmez.
+            binding.shortcutGrid.visibility = if (pinned.isEmpty() && auto.isEmpty()) View.GONE else View.VISIBLE
         }
     }
 
@@ -279,8 +277,8 @@ class HomeView @JvmOverloads constructor(
             holder.itemView.isLongClickable = false
         }
 
-        /** Son kutucuk her zaman "yeni kısayol ekle"dir. */
-        override fun getItemCount() = items.size + 1
+        /** Kısayol varsa sona "yeni kısayol ekle" kutucuğu eklenir. */
+        override fun getItemCount() = if (items.isEmpty()) 0 else items.size + 1
     }
 
     private class Holder(val binding: ItemShortcutBinding) : RecyclerView.ViewHolder(binding.root) {
@@ -292,5 +290,8 @@ class HomeView @JvmOverloads constructor(
         /** `item_shortcut.xml` içindeki kutucuk boyu. Sekme şeridi de favicon
          *  önbelleğini paylaşmak için aynı boyutu ister. */
         const val ICON_DP = 48
+
+        /** Logo üst kenarının sayfa alanı yüksekliğine oranı (Via ölçümü: 585/1966). */
+        const val LOGO_TOP_RATIO = 0.2975f
     }
 }

@@ -403,4 +403,10 @@
     <string name="video_sheet_hint_host">Direct video files found on %1$s</string>
     <string name="video_sheet_untitled">%1$s video</string>
     <string name="video_download_action">Download</string>
+
+    <!-- Via-style menu / tabs -->
+    <string name="night_mode">Night mode</string>
+    <string name="close_menu">Collapse</string>
+    <string name="search_placeholder">Search</string>
+    <string name="add_shortcut">Add shortcut</string>
 </resources>

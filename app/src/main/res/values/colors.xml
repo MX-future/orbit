@@ -3,20 +3,20 @@
     <color name="ic_launcher_background">#0F172A</color>
 
     <!-- Material 3 Palette Light -->
-    <color name="m3_primary_light">#2563EB</color>
+    <color name="m3_primary_light">#3B7DF6</color>
     <color name="m3_on_primary_light">#FFFFFF</color>
-    <color name="m3_primary_container_light">#DBEAFE</color>
-    <color name="m3_on_primary_container_light">#1E3A8A</color>
-    <color name="m3_surface_light">#F8FAFC</color>
-    <color name="m3_surface_container_light">#F1F5F9</color>
-    <color name="m3_surface_container_high_light">#E2E8F0</color>
-    <color name="m3_on_surface_light">#0F172A</color>
-    <color name="m3_on_surface_variant_light">#64748B</color>
+    <color name="m3_primary_container_light">#E6F0FF</color>
+    <color name="m3_on_primary_container_light">#1D4ED8</color>
+    <color name="m3_surface_light">#FFFFFF</color>
+    <color name="m3_surface_container_light">#F2F3F5</color>
+    <color name="m3_surface_container_high_light">#E9EBEE</color>
+    <color name="m3_on_surface_light">#212121</color>
+    <color name="m3_on_surface_variant_light">#6E7175</color>
     <color name="m3_surface_container_lowest_light">#FFFFFF</color>
-    <color name="m3_surface_container_low_light">#F8FAFC</color>
-    <color name="m3_surface_container_highest_light">#CBD5E1</color>
-    <color name="m3_surface_variant_light">#E2E8F0</color>
-    <color name="m3_surface_dim_light">#E2E8F0</color>
+    <color name="m3_surface_container_low_light">#FFFFFF</color>
+    <color name="m3_surface_container_highest_light">#DDE0E4</color>
+    <color name="m3_surface_variant_light">#ECEEF1</color>
+    <color name="m3_surface_dim_light">#EFEFF1</color>
     <color name="m3_surface_bright_light">#FFFFFF</color>
 
     <!-- Material 3 Palette Dark — tam siyah zemin, nötr gri katmanlar.
@@ -57,4 +57,14 @@
     <color name="orbit_surface_bright">@color/m3_surface_bright_light</color>
     <color name="orbit_on_surface">@color/m3_on_surface_light</color>
     <color name="orbit_on_surface_variant">@color/m3_on_surface_variant_light</color>
+
+    <!-- Via arayüz ölçümleri (gerçek cihaz ekran görüntülerinden): sekme
+         sayfası zemini, etkin sekme yazısı, arama kapsülü çerçevesi, örtü,
+         sayfa noktaları. Gece karşılıkları `values-night/colors.xml`. -->
+    <color name="orbit_tab_sheet">#FBFBFB</color>
+    <color name="orbit_tab_active">#6F8DE1</color>
+    <color name="orbit_capsule_stroke">#C2C2C2</color>
+    <color name="orbit_scrim">#33000000</color>
+    <color name="orbit_dot_on">#9E9E9E</color>
+    <color name="orbit_dot_off">#DFDFDF</color>
 </resources>
