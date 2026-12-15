@@ -58,7 +58,7 @@
 
         <activity
             android:name=".ui.MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|density|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|density"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
@@ -92,25 +92,25 @@
 
         <activity
             android:name=".ui.SettingsActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|keyboardHidden"
             android:label="@string/settings"
             android:parentActivityName=".ui.MainActivity" />
 
         <activity
             android:name=".ui.ListActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|keyboardHidden"
             android:parentActivityName=".ui.MainActivity" />
 
         <activity
             android:name=".ui.WebappActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|density|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|density"
             android:launchMode="singleTop"
             android:documentLaunchMode="intoExisting"
             android:taskAffinity="com.orbit.browser.webapp" />
 
         <activity
             android:name=".ui.AboutActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|keyboardHidden"
             android:label="@string/settings_about"
             android:parentActivityName=".ui.SettingsActivity" />
 
@@ -123,7 +123,7 @@
         <!-- QR kod tarayıcı (ZXing, cihazda çözümleme) -->
         <activity
             android:name=".ui.QrScanActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/qr_scan" />
 
@@ -135,21 +135,21 @@
         <!-- Ayarlar → Site verileri -->
         <activity
             android:name=".ui.SiteDataActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/pref_site_data" />
 
         <!-- Sayfa kaynağını görüntüle -->
         <activity
             android:name=".ui.SourceActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/view_source" />
 
         <!-- Orbit indirme yöneticisi -->
         <activity
             android:name=".ui.DownloadsActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/downloads_title" />
 
