@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0F172A</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 
     <!-- Material 3 Palette Light -->
     <color name="m3_primary_light">#3B7DF6</color>

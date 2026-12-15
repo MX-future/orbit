@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Temalı ikon (Android 13+): tek renk silüet — tam yörünge halkası + gezegen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M82.32,41.39A31,14.5 -24 0 1 25.68,66.61L34.36,62.74A21.5,6.5 -24 0 0 73.64,45.26ZM25.68,66.61A31,14.5 -24 0 1 82.32,41.39L73.64,45.26A21.5,6.5 -24 0 0 34.36,62.74Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M41,54a13,13 0 1,0 26,0a13,13 0 1,0 -26,0Z" />
+</vector>

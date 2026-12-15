@@ -1,13 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama ikonu: Via tarzı beyaz zemin üzerinde düz renkli "gezegen + yörünge".
+     Renkler Via paleti: mavi #00A5F6, kırmızı-turuncu #FF3E00, sarı #FFB700. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-  <!-- Yörünge halkası -->
-  <path android:strokeColor="#4C8DF6" android:strokeWidth="4" android:fillColor="#00000000"
-      android:pathData="M54,30a24,24 0 1,0 0.1,0"/>
-  <!-- Gövde -->
-  <path android:fillColor="#4C8DF6"
-      android:pathData="M54,44a10,10 0 1,0 0.1,0"/>
-  <!-- Eğik yörünge -->
-  <path android:strokeColor="#8AB4F8" android:strokeWidth="3" android:fillColor="#00000000"
-      android:pathData="M30,54c0,-8 11,-14 24,-14s24,6 24,14 -11,14 -24,14 -24,-6 -24,-14z"/>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Arka yörünge halkası (mavi) -->
+    <path
+        android:fillColor="#00A5F6"
+        android:pathData="M27.53,69.09A31,14.5 -24 1 1 82.93,44.42L73.76,46.68A21.5,6.5 -24 1 0 35.34,63.79Z" />
+    <!-- Gezegenin çevresindeki beyaz boşluk -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36.4,54a17.6,17.6 0 1,0 35.2,0a17.6,17.6 0 1,0 -35.2,0Z" />
+    <!-- Gezegen gövdesi (sarı) -->
+    <path
+        android:fillColor="#FFB700"
+        android:pathData="M39.6,54a14.4,14.4 0 1,0 28.8,0a14.4,14.4 0 1,0 -28.8,0Z" />
+    <!-- Ön yörünge halkası (kırmızı-turuncu) -->
+    <path
+        android:fillColor="#FF3E00"
+        android:pathData="M82.32,41.39A31,14.5 -24 0 1 25.68,66.61L34.36,62.74A21.5,6.5 -24 0 0 73.64,45.26Z" />
 </vector>
