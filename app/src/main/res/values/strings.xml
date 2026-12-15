@@ -14,6 +14,7 @@
     <!-- Menu -->
     <string name="new_tab">New tab</string>
     <string name="new_incognito_tab">Private tab</string>
+    <string name="incognito_off">Private browsing off</string>
     <string name="close_tab">Close tab</string>
     <string name="close_all_tabs">Close all tabs</string>
     <string name="close_all_tabs_action">Close all</string>

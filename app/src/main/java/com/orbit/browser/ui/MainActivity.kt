@@ -1498,13 +1498,26 @@ class MainActivity : AppCompatActivity(),
                 ID_NEW_INCOGNITO -> {
                     hideKeyboard()
                     hideSuggestions()
-                    tabs.newTab(Prefs.HOME_URL, incognito = true)
-                    refreshChromeNow()
-                    // Ayrı profil yoksa (eski WebView) çerezler hâlâ ortaktır.
-                    toast(
-                        if (IncognitoProfiles.supported) getString(R.string.incognito_tab)
-                        else getString(R.string.incognito_tab) + "\n" + getString(R.string.incognito_cookies_note)
-                    )
+                    if (tab?.incognito == true) {
+                        // Zaten gizli sekmedeyiz: menü öğesi aç/kapa gibi davranır.
+                        // Gizli sekmeler kapatılır (oturum verisi silinir), normal
+                        // bir sekmeye dönülür; yoksa normal başlangıç sekmesi açılır.
+                        val incognitoTabs = tabs.tabs.filter { it.incognito }
+                        val normal = tabs.tabs.firstOrNull { !it.incognito }
+                        if (normal != null) tabs.select(normal)
+                        else tabs.newTab(Prefs.HOME_URL, incognito = false)
+                        incognitoTabs.forEach { tabs.close(it) }
+                        refreshChromeNow()
+                        toast(getString(R.string.incognito_off))
+                    } else {
+                        tabs.newTab(Prefs.HOME_URL, incognito = true)
+                        refreshChromeNow()
+                        // Ayrı profil yoksa (eski WebView) çerezler hâlâ ortaktır.
+                        toast(
+                            if (IncognitoProfiles.supported) getString(R.string.incognito_tab)
+                            else getString(R.string.incognito_tab) + "\n" + getString(R.string.incognito_cookies_note)
+                        )
+                    }
                 }
                 ID_BOOKMARK -> {
                     if (bookmarked) {

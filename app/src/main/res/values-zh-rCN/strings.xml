@@ -15,6 +15,7 @@
     <!-- 菜单 -->
     <string name="new_tab">新标签页</string>
     <string name="new_incognito_tab">隐身</string>
+    <string name="incognito_off">已退出隐身浏览</string>
     <string name="close_tab">关闭标签页</string>
     <string name="close_all_tabs">关闭全部标签页</string>
     <string name="close_all_tabs_action">全部关闭</string>
