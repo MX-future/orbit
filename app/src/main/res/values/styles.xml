@@ -11,21 +11,24 @@
 
     <!-- Video indirme (MVP): sayfa üzerinde yüzen "İndir" düğmesi.
          Zeminsiz sade metin + küçük ikon; sağ kenarda ortalanır. -->
+    <!-- Video indirme (MVP): sayfa üzerinde yüzen "İndir" düğmesi.
+         QQ tarayıcı tarzı dikey öğe: üstte çizgi ikon, altta kısa etiket;
+         zemin yok, sağ kenarda ortalanır. -->
     <style name="VideoDownloadFab">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:background">@android:color/transparent</item>
-        <item name="android:drawableStart">@drawable/ic_download_small</item>
-        <item name="android:drawablePadding">3dp</item>
-        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawableTop">@drawable/ic_download_outline</item>
+        <item name="android:drawablePadding">2dp</item>
+        <item name="android:gravity">center_horizontal</item>
         <item name="android:paddingStart">6dp</item>
         <item name="android:paddingEnd">6dp</item>
         <item name="android:paddingTop">4dp</item>
         <item name="android:paddingBottom">4dp</item>
         <item name="android:text">@string/video_download_action</item>
         <item name="android:textColor">#FFFFFF</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:shadowColor">#99000000</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:shadowColor">#B3000000</item>
         <item name="android:shadowDy">1</item>
         <item name="android:shadowRadius">3</item>
         <item name="android:clickable">true</item>
