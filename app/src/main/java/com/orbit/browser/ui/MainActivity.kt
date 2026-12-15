@@ -1404,7 +1404,10 @@ class MainActivity : AppCompatActivity(),
             MenuSheet.Item(ID_BOOKMARKS, R.drawable.ic_via_star, getString(R.string.bookmarks)),
             MenuSheet.Item(ID_HISTORY, R.drawable.ic_via_clock, getString(R.string.history)),
             MenuSheet.Item(ID_DOWNLOADS, R.drawable.ic_via_download, getString(R.string.downloads_title)),
-            MenuSheet.Item(ID_NEW_INCOGNITO, R.drawable.ic_via_ghost, getString(R.string.new_incognito_tab)),
+            MenuSheet.Item(
+                ID_NEW_INCOGNITO, R.drawable.ic_via_ghost, getString(R.string.new_incognito_tab),
+                active = tab?.incognito == true
+            ),
             MenuSheet.Item(ID_SHARE, R.drawable.ic_via_share, getString(R.string.share), enabled = hasPage),
             MenuSheet.Item(
                 ID_BOOKMARK,
