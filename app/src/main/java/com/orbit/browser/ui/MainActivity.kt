@@ -679,7 +679,10 @@ class MainActivity : AppCompatActivity(),
             if (binding.urlBar.hasFocus()) return@setOnClickListener
             if (securityIconShown != null) showSiteInfo() else focusUrlBar()
         }
-        binding.scanButton.setOnClickListener { scanQr() }
+        binding.scanButton.setOnClickListener {
+            val tab = tabs.current
+            if (tab != null && !tab.isHome) binding.reloadButton.performClick() else scanQr()
+        }
         binding.goButton.setOnClickListener { submitUrlBar() }
         binding.editScrim.setOnClickListener {
             hideSuggestions()
@@ -749,11 +752,37 @@ class MainActivity : AppCompatActivity(),
     private fun setEditing(editing: Boolean) {
         if (this.editing == editing) return
         this.editing = editing
-        binding.scanButton.visibility = if (editing) View.GONE else View.VISIBLE
-        binding.goButton.visibility = if (editing) View.VISIBLE else View.GONE
         binding.editScrim.visibility = if (editing) View.VISIBLE else View.GONE
         // Via'da klavye açılınca alt çubuk kaybolur; sayfa alanı klavyeye kadar uzanır.
         binding.bottomBar.visibility = if (editing) View.GONE else View.VISIBLE
+        applyTopEndButton()
+    }
+
+    /** Sağ üst 48dp düğmenin son uygulanan kipi (0 tarama, 1 yenile, 2 git). */
+    private var appliedTopEndMode = -1
+
+    /**
+     * Sağ üst düğme: ana sayfada QR tarama, sayfada yenile, düzenlemede "git".
+     */
+    private fun applyTopEndButton() {
+        val home = !::tabs.isInitialized || tabs.current?.isHome != false
+        val mode = when {
+            editing -> 2
+            home -> 0
+            else -> 1
+        }
+        if (mode == appliedTopEndMode) return
+        appliedTopEndMode = mode
+        binding.scanButton.visibility = if (editing) View.GONE else View.VISIBLE
+        binding.goButton.visibility = if (editing) View.VISIBLE else View.GONE
+        if (editing) return
+        if (home) {
+            binding.scanButton.setImageResource(R.drawable.ic_via_scan)
+            binding.scanButton.contentDescription = getString(R.string.qr_scan)
+        } else {
+            binding.scanButton.setImageResource(R.drawable.ic_via_refresh)
+            binding.scanButton.contentDescription = getString(R.string.reload)
+        }
     }
 
     /** Ana sayfa kapsülü / sol büyüteç: adres çubuğunu düzenlemeye açar. */
@@ -1141,6 +1170,7 @@ class MainActivity : AppCompatActivity(),
         updateNavButtons(tab, home)
         updateBarBookmark(tab, home)
         updateSecurityIndicator(tab, home)
+        applyTopEndButton()
         updateDormantPage(tab, home)
         updateVideoFab(tab, home)
     }

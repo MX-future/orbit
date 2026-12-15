@@ -39,9 +39,7 @@ class SettingsActivity : AppCompatActivity() {
         prefs = Prefs(this)
         adblock = AdblockService.get(this)
 
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.settingsBack.setOnClickListener { finish() }
         binding.settingsContainer.limitContentWidth()
 
         build()
@@ -355,8 +353,8 @@ class SettingsActivity : AppCompatActivity() {
             .inflate(R.layout.row_header, binding.settingsContainer, false) as android.widget.TextView
         tv.text = text
         tv.setTextColor(android.graphics.Color.rgb(200, 60, 50))
-        tv.textSize = 13f
-        tv.setPadding(tv.paddingLeft, (tv.paddingTop * 1.4f).toInt(), tv.paddingRight, tv.paddingBottom)
+        tv.textSize = 12f
+        tv.setPadding(tv.paddingLeft, tv.paddingTop / 2, tv.paddingRight, tv.paddingBottom)
         binding.settingsContainer.addView(tv)
     }
 

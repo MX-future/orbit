@@ -1,6 +1,397 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Video download (MVP) -->
+    <string name="app_name">Orbit</string>
+
+    <!-- 地址栏 -->
+    <string name="url_hint">搜索或输入网址</string>
+    <string name="search_or_type_url">使用 %1$s 搜索或输入网址</string>
+    <string name="reload">刷新</string>
+    <string name="stop">停止</string>
+    <string name="tabs">标签</string>
+    <string name="open_tabs_count">%1$d 个标签页</string>
+    <string name="menu">菜单</string>
+    <string name="adblock_status">保护状态</string>
+
+    <!-- 菜单 -->
+    <string name="new_tab">新标签页</string>
+    <string name="new_incognito_tab">隐身</string>
+    <string name="close_tab">关闭标签页</string>
+    <string name="close_all_tabs">关闭全部标签页</string>
+    <string name="close_all_tabs_action">全部关闭</string>
+    <plurals name="close_all_tabs_confirm">
+        <item quantity="other">关闭全部 %1$d 个标签页？</item>
+    </plurals>
+    <string name="bookmarks">书签</string>
+    <string name="add_bookmark">添加书签</string>
+    <string name="remove_bookmark">移除书签</string>
+    <string name="history">历史</string>
+    <string name="share">分享</string>
+    <string name="print_page">打印</string>
+    <string name="view_source">查看源码</string>
+    <string name="devtools">开发者工具</string>
+    <string name="source_failed">无法加载页面源码：%1$s</string>
+    <string name="source_truncated">源码超过 %1$d MB，仅显示开头部分。</string>
+    <string name="devtools_failed">无法在此页面打开开发者工具</string>
+    <string name="print_job_title">%1$s — %2$s</string>
+    <string name="print_failed">无法启动打印</string>
+    <string name="find_in_page">页内查找</string>
+    <string name="desktop_site">电脑模式</string>
+    <string name="desktop_on">电脑模式已开启</string>
+    <string name="desktop_off">电脑模式已关闭</string>
+    <string name="add_to_home">添加到桌面</string>
+    <string name="shortcut_added">已添加快捷方式到桌面</string>
+    <string name="shortcut_failed">无法添加快捷方式</string>
+    <string name="settings">设置</string>
+    <string name="forward">前进</string>
+    <string name="back">后退</string>
+    <string name="home">主页</string>
+    <string name="most_visited">常访问</string>
+    <string name="home_empty">开始浏览后，常访问的网站会显示在这里。</string>
+    <string name="shortcut_add">添加</string>
+    <string name="shortcut_add_title">添加快捷方式</string>
+    <string name="shortcut_edit">编辑</string>
+    <string name="shortcut_remove">移除</string>
+    <string name="shortcut_remove_confirm">从主页移除该快捷方式？历史记录会保留。</string>
+    <string name="shortcut_name_hint">名称（可选）</string>
+    <string name="shortcut_url_hint">网址</string>
+    <string name="shortcut_url_invalid">网址无效</string>
+    <string name="exit">退出</string>
+    <string name="open_in_browser">在浏览器中打开</string>
+
+    <!-- 拦截 -->
+    <string name="adblock_on_site">在此站点拦截广告</string>
+    <string name="blocked_on_page">本页已拦截 %1$d 个请求</string>
+    <string name="blocked_total">累计拦截 %1$s 个请求</string>
+    <string name="engine_loading">正在加载规则…</string>
+    <string name="engine_failed">广告拦截引擎加载失败</string>
+    <string name="engine_ready">保护已开启</string>
+    <string name="site_allowlisted">已对此站点关闭拦截</string>
+    <string name="updating_lists">正在更新规则列表…</string>
+    <string name="lists_updated">规则列表已更新</string>
+    <string name="lists_update_failed">规则列表更新失败</string>
+
+    <!-- 设置 -->
+    <string name="settings_general">通用</string>
+    <string name="settings_blocking">内容拦截</string>
+    <string name="settings_privacy">隐私</string>
+    <string name="settings_performance">性能</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_about">关于</string>
+
+    <string name="pref_about_orbit">关于 Orbit</string>
+    <string name="pref_about_orbit_sum">版本 %1$s · 功能与详情</string>
+
+    <string name="search_engine">搜索引擎</string>
+    <string name="pref_search_suggestions">搜索建议</string>
+    <string name="pref_search_suggestions_sum">输入时显示来自所选搜索引擎的搜索建议</string>
+    <string name="home_start_screen">起始页</string>
+    <string name="home_page_hint">留空则使用起始页</string>
+    <string name="home_page">主页</string>
+    <string name="pref_home_background">主页背景图片</string>
+    <string name="home_background_none">无</string>
+    <string name="home_background_custom">自定义图片</string>
+    <string name="home_background_pick">选择图片</string>
+    <string name="home_background_remove">移除图片</string>
+    <string name="home_background_failed">无法使用此图片</string>
+    <string name="pref_import">导入书签和历史记录</string>
+    <string name="pref_import_sum">支持 Chrome、Brave、Edge 等其他 Chromium 浏览器及 Firefox</string>
+    <string name="import_help">Android 上的浏览器不允许其他应用读取其数据。请在电脑上从浏览器导出（开启同步后，手机上的书签也会在其中），再将文件复制到本机。\n\n<b>Chrome、Brave、Edge 及其他 Chromium 浏览器：</b>书签管理器 → ⋮ → 导出书签（.html）。历史记录可使用浏览器配置文件夹中的“History”文件（仅 Chrome：也可使用 Google Takeout 导出的 History.json）。\n\n<b>Firefox：</b>书签 → 管理书签 → 导入和备份 → 导出书签为 HTML。若要同时导入书签和历史记录，请使用 Firefox 配置文件夹中的 places.sqlite。\n\n复制 History 或 places.sqlite 文件前，请先关闭电脑上的浏览器。</string>
+    <string name="import_choose">选择文件</string>
+    <string name="import_working">正在导入…</string>
+    <string name="import_done_msg">已添加书签：%1$d\n历史记录条目：%2$d</string>
+    <string name="import_history_skipped">历史记录保存已关闭，因此未导入此文件中的历史记录。</string>
+    <string name="import_empty">此文件中未找到书签或历史记录。</string>
+    <string name="import_failed">无法读取此文件。请选择书签 HTML 文件、Chromium 的 Bookmarks/History 文件、History.json 或 places.sqlite。</string>
+    <string name="pref_adblock">广告与跟踪器拦截</string>
+    <string name="pref_adblock_sum">Brave 广告拦截引擎，uBlock Origin 规则列表</string>
+    <string name="pref_cosmetic">外观过滤</string>
+    <string name="pref_cosmetic_sum">隐藏无法在网络层拦截的广告占位</string>
+    <string name="pref_generic_cosmetic">通用外观过滤</string>
+    <string name="pref_generic_cosmetic_sum">根据页面 DOM 元素按需查询</string>
+    <string name="pref_filter_lists">规则列表</string>
+    <string name="pref_update_lists">立即更新规则列表</string>
+    <string name="pref_custom_rules">自定义规则</string>
+    <string name="pref_custom_rules_sum">每行一条规则（uBlock Origin 语法）</string>
+    <string name="pref_custom_urls">自定义规则订阅地址</string>
+    <string name="pref_custom_urls_sum">添加外部规则列表订阅（每行一个网址）</string>
+    <string name="custom_urls_added">已添加 %1$d 个自定义规则订阅</string>
+    <string name="pref_js">JavaScript</string>
+    <string name="pref_3p_cookies">阻止第三方 Cookie</string>
+    <string name="pref_dnt">请勿跟踪（DNT + GPC）</string>
+    <string name="pref_safe_browsing">安全浏览</string>
+    <string name="pref_safe_browsing_sum">恶意网站警告；关闭可降低加载延迟</string>
+    <string name="pref_history">保存浏览历史</string>
+    <string name="pref_clear_exit">退出时清除数据</string>
+    <string name="pref_clear_now">清除浏览数据</string>
+    <string name="pref_site_data">网站数据</string>
+    <string name="pref_site_data_sum">查看哪些网站存储了 Cookie 和数据</string>
+    <string name="site_data_loading">正在加载…</string>
+    <string name="site_data_empty">没有网站存储 Cookie 或数据。</string>
+    <plurals name="site_data_summary">
+        <item quantity="other">%1$d 个网站 · %2$s 存储占用</item>
+    </plurals>
+    <plurals name="site_data_cookie_count">
+        <item quantity="other">%d 个 Cookie</item>
+    </plurals>
+    <string name="site_data_storage">%1$s 存储占用</string>
+    <string name="site_data_storage_small">少量存储</string>
+    <string name="site_data_idb">数据库（IndexedDB）：%1$s</string>
+    <string name="site_data_cache">离线缓存：%1$s</string>
+    <string name="site_data_view_cookies">查看 Cookie</string>
+    <string name="site_data_clear_all_for_site">清除网站数据</string>
+    <string name="site_data_clear_message_list">你将退出此网站的登录，其保存的数据将被删除。</string>
+    <string name="pref_live_tabs">内存中活动标签页</string>
+    <string name="pref_live_tabs_auto">自动（%1$d）</string>
+    <string name="pref_live_tabs_auto_sum">自动：%2$s 内存保留 %1$d 个标签页；其余标签页将被挂起</string>
+    <string name="pref_live_tabs_manual_sum">%1$d（本机自动值为 %2$d）</string>
+    <string name="pref_block_images">阻止图片</string>
+    <string name="pref_block_images_sum">节省流量与内存</string>
+    <string name="pref_optimizations">优化</string>
+    <string name="pref_optimizations_sum">图片懒加载、异步解码、渲染进程优先级</string>
+    <string name="pref_turbo">Turbo 加速包</string>
+    <string name="pref_turbo_warning">Turbo 加速包：激进优化，可能导致部分网站功能异常（动画、懒加载内容流、脚本）。</string>
+    <string name="pref_turbo_content_vis">跳过屏幕外渲染</string>
+    <string name="pref_turbo_no_anim">禁用 CSS 动画</string>
+    <string name="pref_turbo_lib_cache">本地缓存 CDN 库</string>
+    <string name="pref_turbo_gpu">GPU 精简</string>
+    <string name="pref_turbo_gpu_sum">禁用阴影、滤镜和固定背景</string>
+    <string name="pref_site_exceptions">网站例外</string>
+    <string name="pref_site_exceptions_sum">按网站设置优化项</string>
+    <string name="no_exceptions">暂无例外</string>
+    <string name="add_site">添加网站</string>
+    <string name="reset">重置</string>
+    <string name="saved">已保存</string>
+    <string name="pref_theme">主题</string>
+    <string name="pref_force_dark">强制网页深色模式</string>
+    <string name="zoom_percent">%1$d%%</string>
+    <string name="zoom">缩放</string>
+    <string name="zoom_in">放大</string>
+    <string name="zoom_out">缩小</string>
+    <string name="zoom_reset" formatted="false">重置缩放到 100%</string>
+    <string name="pref_url_bar">地址栏位置</string>
+    <string name="pref_url_bar_sum_auto">自动 — 平板置顶，手机置底</string>
+    <string name="pref_url_bar_sum_top">始终置顶（经典）</string>
+    <string name="pref_url_bar_sum_bottom">始终置底（单手可及）</string>
+    <string name="url_bar_auto">自动</string>
+    <string name="url_bar_top">顶部</string>
+    <string name="url_bar_bottom">底部</string>
+    <string name="pref_reset_shortcuts">重置主页快捷方式</string>
+    <string name="pref_reset_shortcuts_sum">删除你添加的快捷方式，并恢复已移除的快捷方式</string>
+    <string name="shortcuts_reset_done">主页快捷方式已重置</string>
+    <string name="media_keepalive_channel">后台媒体</string>
+    <string name="media_keepalive_channel_desc">当 Orbit 在后台时保持电台和视频声音播放</string>
+    <string name="media_keepalive_title">Orbit 正在播放媒体</string>
+    <string name="media_keepalive_text">点击返回 · 使用“停止”结束播放</string>
+    <string name="media_keepalive_stop">停止</string>
+    <string name="media_keepalive_pause">暂停</string>
+    <string name="media_keepalive_play">播放</string>
+    <string name="media_keepalive_paused">已暂停 · 点击返回</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+
+    <string name="updated_today">今天更新</string>
+    <string name="updated_yesterday">昨天更新</string>
+    <string name="updated_days_ago">%1$d 天前更新</string>
+
+    <!-- 关于页面 -->
+    <string name="version_label">版本 %1$s</string>
+    <string name="about_tagline">基于 Android 系统 WebView 的超轻量高性能广告拦截浏览器。</string>
+    <string name="about_features_title">主要功能</string>
+    <string name="about_feature1_title">🛡 Brave adblock-rust 引擎与 uBO 规则</string>
+    <string name="about_feature1_desc">通过 JNI 嵌入的高速广告拦截引擎，由 uBlock Origin 基础、恶意软件、隐私、EasyList 和 AdGuard 规则列表驱动。</string>
+    <string name="about_feature2_title">⚡ 纯主机快速路径</string>
+    <string name="about_feature2_desc">73.7% 的规则通过 64 位 FNV-1a 排序数组二分查找完成，零 JNI 开销，毫秒级响应。</string>
+    <string name="about_feature3_title">🪶 面向 1 GB 内存的轻量架构</string>
+    <string name="about_feature3_desc">单一活动 WebView 策略、序列化 engine.bin 过滤缓存以及无锁 DecisionCache，带来流畅的低内存体验。</string>
+    <string name="about_feature4_title">🎨 原生 CSS 与 1x1 GIF 拦截</string>
+    <string name="about_feature4_desc">外观过滤 CSS 直接以 &lt;link&gt; 样式表响应，绕过 V8 JS 字符串分配；1x1 透明 GIF 避免布局抖动。</string>
+    <string name="about_feature5_title">🔒 高级隐私与预热</string>
+    <string name="about_feature5_desc">阻止第三方 Cookie，支持请勿跟踪（DNT）与 Sec-GPC。启动时在主线程之外预热 SQLite 数据库和 WebView 提供程序。</string>
+
+    <!-- 保护面板 -->
+    <string name="shield_title">保护与拦截</string>
+    <string name="shield_protection_active">保护已开启</string>
+    <string name="shield_protection_disabled">保护已关闭</string>
+    <string name="shield_toggle_label">广告与跟踪器拦截</string>
+    <string name="shield_toggle_sub_active">在此站点拦截广告、跟踪器和弹窗脚本</string>
+    <string name="popup_blocked">已拦截广告弹窗</string>
+    <string name="shield_toggle_sub_disabled">已对此站点关闭拦截</string>
+    <string name="shield_blocked_page">本页已拦截</string>
+    <string name="shield_blocked_total">累计拦截</string>
+    <string name="shield_footer_info">Brave adblock-rust 引擎 · uBlock Origin 规则列表</string>
+    <string name="shield_requests_button">网络请求</string>
+    <string name="requests_title">网络请求</string>
+    <string name="requests_summary">允许 %1$d · 拦截 %2$d · %3$d 个主机</string>
+    <string name="requests_empty">此页面尚未记录任何请求</string>
+    <string name="requests_row_counts">允许 %1$d · 拦截 %2$d</string>
+    <string name="requests_more">还有 %1$d 个主机</string>
+    <string name="requests_blocked_example">已拦截：%1$s</string>
+
+    <!-- 翻译 -->
+    <string name="translate_page">翻译网页</string>
+    <string name="translate_source_lang">源语言</string>
+    <string name="translate_target_lang">目标语言</string>
+    <string name="translate_action">翻译</string>
+    <string name="translate_show_original">显示原文</string>
+    <string name="translate_open_google">在 Google 翻译中打开</string>
+    <string name="translate_unavailable">页面尚未准备好翻译</string>
+    <string name="translate_auto_detect">自动检测</string>
+
+    <!-- 许可证 -->
+    <string name="about_source_code">GitHub 源代码</string>
+    <string name="about_source_code_desc">在 GitHub 上查看 Orbit 源代码</string>
+    <string name="about_github_display" translatable="false">github.com/egeeuzun/orbit</string>
+    <string name="about_licenses_title">许可证与开源</string>
+    <string name="about_orbit_license_title">📄 Orbit 浏览器 — Mozilla Public License 2.0（MPL 2.0）</string>
+    <string name="about_orbit_license_desc">Orbit 是开源软件。源代码依据 Mozilla Public License 2.0（MPL 2.0）条款授权并分发。</string>
+    <string name="about_libraries_title">📦 开源库与依赖</string>
+    <string name="about_lib_adblock_title">Brave adblock-rust 引擎（MPL 2.0）</string>
+    <string name="about_lib_adblock_desc">由 Brave Software 开发的高速 C++/Rust JNI 广告拦截引擎。</string>
+    <string name="about_lib_ubo_title">uBlock Origin 规则列表（GPLv3）</string>
+    <string name="about_lib_ubo_desc">由 Raymond Hill（gorhill）及贡献者维护的社区规则列表。</string>
+    <string name="about_lib_eruda_title">Eruda（MIT）</string>
+    <string name="about_lib_eruda_desc">由 liriliri 开发的页内开发者工具（控制台、元素、网络）。</string>
+    <string name="about_lib_androidx_title">AndroidX 与 Jetpack 库（Apache 2.0）</string>
+    <string name="about_lib_androidx_desc">由 Google 提供的 Core-KTX、AppCompat、RecyclerView、WebKit、Lifecycle。</string>
+    <string name="about_lib_material_title">Google Material Components（Apache 2.0）</string>
+    <string name="about_lib_material_desc">由 Google 提供的 Material Design 3 界面组件与底部面板对话框。</string>
+    <string name="about_lib_kotlin_title">Kotlin 标准库（Apache 2.0）</string>
+    <string name="about_lib_kotlin_desc">由 JetBrains 开发的编程语言运行时与工具。</string>
+
+    <!-- 设置 -->
+    <string name="pref_restore_tabs">恢复打开的标签页</string>
+    <string name="pref_restore_tabs_sum">重新启动应用时自动恢复打开的标签页</string>
+
+    <!-- 通用 -->
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="save">保存</string>
+    <string name="clear">清除</string>
+    <string name="empty_history">暂无历史记录</string>
+    <string name="empty_bookmarks">暂无书签</string>
+    <string name="bookmark_added">已添加书签</string>
+    <string name="bookmark_removed">已移除书签</string>
+    <string name="entry_delete">删除</string>
+    <string name="data_cleared">浏览数据已清除</string>
+    <string name="clear_data_title">清除浏览数据？</string>
+    <string name="clear_data_message">将删除 Cookie、网站数据、缓存和历史记录，并退出所有网站的登录。</string>
+    <string name="download_started">下载已开始</string>
+    <string name="incognito_tab">隐私标签页：不保存历史记录或缓存</string>
+    <string name="incognito_cookies_note">注意：此设备的 WebView 无法隔离隐私标签页，Cookie 和登录状态与普通标签页共享</string>
+    <string name="no_app_for_link">没有可用于打开此链接的应用</string>
+    <string name="find_hint">页内查找</string>
+    <string name="find_prev">上一个匹配</string>
+    <string name="find_next">下一个匹配</string>
+    <string name="find_close">关闭查找栏</string>
+    <string name="find_count" translatable="false">%1$d/%2$d</string>
+    <string name="page_crashed_reloaded">为释放内存页面已关闭，正在重新加载</string>
+    <string name="page_crashed">为释放内存页面再次关闭。点击刷新重试</string>
+    <string name="page_renderer_crashed_reloaded">页面已崩溃，正在重新加载</string>
+    <string name="page_renderer_crashed">页面再次崩溃。点击刷新重试</string>
+    <string name="ssl_error">无法验证 %1$s 的安全证书，未打开该页面。</string>
+    <string name="ssl_error_old_android">此 Android 版本的证书存储可能已过期。</string>
+    <string name="site_info">网站信息</string>
+    <string name="conn_secure">连接安全</string>
+    <string name="conn_secure_sub">你发送到此站点的信息（如密码或卡号）在传输过程中已加密。</string>
+    <string name="conn_not_secure">连接不安全</string>
+    <string name="conn_not_secure_sub">此站点未使用 HTTPS。请勿在此输入密码或银行卡信息。</string>
+    <string name="conn_cert_error">证书错误</string>
+    <string name="cert_show">显示证书</string>
+    <string name="cert_hide">隐藏证书</string>
+    <string name="cert_issued_to">颁发给</string>
+    <string name="cert_issued_by">颁发者</string>
+    <string name="cert_validity">有效期</string>
+    <string name="cert_validity_range">%1$s – %2$s</string>
+    <string name="cert_sha256">SHA-256 指纹</string>
+    <string name="cert_none">此页面没有可用的证书信息。</string>
+    <string name="ssl_err_title">你与 %1$s 的连接不是私密连接</string>
+    <string name="ssl_err_expired">该站点的证书已于 %1$s 过期。如果设备日期正确，则该站点存在配置问题。</string>
+    <string name="ssl_err_not_yet">该站点的证书仅从 %1$s 起有效。请检查设备日期和时间。</string>
+    <string name="ssl_err_mismatch">证书是颁发给 %1$s 的，而非此站点。可能有人试图冒充此站点。</string>
+    <string name="ssl_err_untrusted">证书由本设备不信任的机构颁发。</string>
+    <string name="ssl_err_date">证书日期无效。请检查设备日期和时间。</string>
+    <string name="ssl_err_invalid">该站点的证书无效。</string>
+    <string name="ssl_err_footer">为保护你的信息，Orbit 未打开该页面。</string>
+    <string name="perm_prompt_title">%1$s 想要使用</string>
+    <string name="perm_allow">允许</string>
+    <string name="perm_block">拒绝</string>
+    <string name="perm_camera">相机</string>
+    <string name="perm_microphone">麦克风</string>
+    <string name="perm_location">位置</string>
+    <string name="perm_protected_media">受保护内容</string>
+    <string name="perm_section">权限</string>
+    <string name="perm_state_ask">询问</string>
+    <string name="perm_state_allow">已允许</string>
+    <string name="perm_state_block">已拒绝</string>
+    <string name="perm_reset">重置权限</string>
+    <string name="perm_changed_reload">重新加载页面后更改才会生效。</string>
+    <string name="pref_block_level">拦截级别</string>
+    <string name="block_level_standard">标准</string>
+    <string name="block_level_strict">严格</string>
+    <string name="block_level_standard_sum">标准：拦截第三方广告和跟踪器，更少网站异常</string>
+    <string name="block_level_strict_sum">严格：同时拦截网站自身广告和跟踪器，部分网站可能异常</string>
+    <string name="pref_webrtc">阻止 WebRTC</string>
+    <string name="pref_webrtc_sum">阻止网站通过 WebRTC 获取你的本地或真实 IP 地址。浏览器内视频通话将不可用。</string>
+    <string name="site_data_title">Cookie 与网站数据</string>
+    <string name="site_data_clear">清除</string>
+    <string name="site_data_clear_title">清除 %1$s 的数据？</string>
+    <string name="site_data_clear_message">你将退出此网站的登录，其保存的数据将被删除。页面将重新加载。</string>
+    <string name="site_data_cleared">已清除 %1$s 的 Cookie 和数据</string>
+    <plurals name="site_data_cookies">
+        <item quantity="other">已存储 %d 个 Cookie</item>
+    </plurals>
+    <string name="cookies_title">Cookie</string>
+    <string name="cookies_view">查看</string>
+    <string name="cookies_empty">此站点没有 Cookie。</string>
+    <string name="cookies_delete">删除 Cookie %1$s</string>
+    <string name="downloads_title">下载</string>
+    <string name="downloads_empty">暂无下载</string>
+    <string name="downloads_channel">正在下载</string>
+    <string name="downloads_done_channel">已完成的下载</string>
+    <string name="downloads_clear_finished">清除已完成</string>
+    <plurals name="downloads_active">
+        <item quantity="other">%d 个下载</item>
+    </plurals>
+    <plurals name="download_connections">
+        <item quantity="other">%d 个连接</item>
+    </plurals>
+    <string name="download_pause_all">全部暂停</string>
+    <string name="download_pause">暂停</string>
+    <string name="download_resume">继续</string>
+    <string name="download_complete">下载完成</string>
+    <string name="download_failed">下载失败</string>
+    <string name="download_state_starting">正在开始…</string>
+    <string name="download_state_paused">已暂停</string>
+    <string name="download_state_canceled">已取消</string>
+    <string name="download_file_missing">文件已不存在</string>
+    <string name="download_no_app">没有可打开此文件的应用</string>
+    <string name="download_remove_from_list">从列表中移除</string>
+    <string name="download_delete_file">删除文件</string>
+    <string name="settings_downloads">下载</string>
+    <string name="pref_builtin_downloader">Orbit 下载管理器</string>
+    <string name="pref_builtin_downloader_sum">多连接加速下载，支持暂停与继续。关闭后使用系统下载管理器。</string>
+    <string name="pref_download_connections">每个下载的连接数</string>
+    <string name="qr_scan">扫一扫</string>
+    <string name="qr_hint">将相机对准二维码</string>
+    <string name="qr_from_image">从图片识别</string>
+    <string name="qr_torch">手电筒</string>
+    <string name="qr_decoding">正在寻找二维码…</string>
+    <string name="qr_no_camera_permission">相机权限已关闭。仍可从图片识别二维码。</string>
+    <string name="qr_no_camera">此设备没有相机。可从图片识别二维码。</string>
+    <string name="qr_camera_error">无法打开相机。可从图片识别二维码。</string>
+    <string name="qr_not_found">图片中未找到二维码</string>
+    <string name="qr_result_link">二维码中的链接</string>
+    <string name="qr_result_wifi">Wi-Fi 网络</string>
+    <string name="qr_result_text">二维码中的文本</string>
+    <string name="qr_open">打开</string>
+    <string name="qr_search">搜索</string>
+    <string name="qr_copy">复制</string>
+    <string name="qr_copied">已复制</string>
+    <string name="qr_close">关闭</string>
+    <string name="qr_wifi_copy_password">复制密码</string>
+
+    <!-- 视频下载（MVP） -->
     <string name="video_download">下载视频</string>
     <string name="video_sheet_title">发现视频</string>
     <string name="video_sheet_hint">本页发现可直接下载的视频文件</string>
@@ -8,42 +399,9 @@
     <string name="video_sheet_untitled">%1$s 视频</string>
     <string name="video_download_action">下载</string>
 
-    <!-- Via-style chrome -->
+    <!-- Via 风格菜单 / 标签 -->
     <string name="night_mode">夜间模式</string>
     <string name="close_menu">收起</string>
-    <string name="zoom_in">放大</string>
-    <string name="zoom_out">缩小</string>
     <string name="search_placeholder">搜索</string>
     <string name="add_shortcut">添加快捷方式</string>
-
-    <!-- Via-style menu / tabs / bar labels -->
-    <string name="back">后退</string>
-    <string name="forward">前进</string>
-    <string name="reload">刷新</string>
-    <string name="tabs">标签</string>
-    <string name="menu">菜单</string>
-    <string name="home">主页</string>
-    <string name="new_tab">新标签页</string>
-    <string name="new_incognito_tab">隐身</string>
-    <string name="close_tab">关闭标签页</string>
-    <string name="close_all_tabs">关闭全部标签页</string>
-    <string name="qr_scan">扫一扫</string>
-    <string name="bookmarks">书签</string>
-    <string name="history">历史</string>
-    <string name="downloads_title">下载</string>
-    <string name="share">分享</string>
-    <string name="add_bookmark">添加书签</string>
-    <string name="remove_bookmark">移除书签</string>
-    <string name="desktop_site">电脑模式</string>
-    <string name="find_in_page">页内查找</string>
-    <string name="settings">设置</string>
-    <string name="translate_page">翻译</string>
-    <string name="add_to_home">添加到桌面</string>
-    <string name="print_page">打印</string>
-    <string name="view_source">查看源码</string>
-    <string name="devtools">开发者工具</string>
-    <string name="shield_title">广告拦截</string>
-    <string name="exit">退出</string>
-    <string name="cancel">取消</string>
-    <string name="ok">确定</string>
 </resources>

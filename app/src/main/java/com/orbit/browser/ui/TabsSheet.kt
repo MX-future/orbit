@@ -60,12 +60,15 @@ class TabsSheet(
         val metrics = context.resources.displayMetrics
         val maxRows = (((metrics.heightPixels * 0.5f) / density) / ROW_HEIGHT_DP).toInt().coerceAtLeast(1)
 
-        val dialog = Dialog(context)
         val borderless = android.util.TypedValue().also {
             context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, it, true)
         }.resourceId
 
-        // Dış kap: sayfanın altını uygulamanın 48dp alt çubuğunun üstüne oturtur.
+        val dialog = Dialog(context)
+
+        // Dış kap tam ekran: üstte sayfayı karartan örtü, altta alt çubuğun
+        // üstüne oturan sayfa. Pencere karartması kullanılmaz; böylece Via'daki
+        // gibi alttaki 48dp araç çubuğu kararmadan beyaz kalır.
         val outer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -74,6 +77,14 @@ class TabsSheet(
             v.setPadding(0, 0, 0, dp(48) + nav)
             insets
         }
+        val scrim = View(context).apply {
+            setBackgroundColor(ContextCompat.getColor(context, R.color.orbit_scrim))
+            setOnClickListener { dismiss(dialog) }
+        }
+        outer.addView(
+            scrim,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
 
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -182,17 +193,17 @@ class TabsSheet(
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.let { w ->
             w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             w.attributes = w.attributes.apply {
                 gravity = Gravity.BOTTOM
                 width = ViewGroup.LayoutParams.MATCH_PARENT
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-                dimAmount = 0.2f
+                height = ViewGroup.LayoutParams.MATCH_PARENT
             }
-            w.setWindowAnimations(R.style.SheetAnimation)
             WindowCompat.setDecorFitsSystemWindows(w, false)
         }
         dialog.show()
+        // Yalnız kart alttan kayar; örtü sabit kalır.
+        card.startAnimation(android.view.animation.AnimationUtils.loadAnimation(context, R.anim.sheet_in))
     }
 
     private fun dismiss(dialog: Dialog) {

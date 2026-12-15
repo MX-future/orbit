@@ -158,7 +158,8 @@ class MenuSheet(private val context: Context) {
                     setPadding(dp(2), dp(14), dp(2), 0)
                     isClickable = true
                     isFocusable = true
-                    setBackgroundResource(borderless)
+                    // Dokunma efekti hücrenin tamamını değil ikon+etiketi kaplar.
+                    setBackgroundResource(R.drawable.bg_menu_cell)
                     alpha = if (item.enabled) 1f else 0.35f
                     setOnClickListener {
                         if (!item.enabled) return@setOnClickListener

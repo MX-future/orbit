@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Menü hücresi dokunma efekti: tüm 72x84dp hücre yerine ikon+etiket
+     çevresine sınırlı, 12dp köşeli yuvarlatılmış dalga. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item android:id="@android:id/mask">
+        <inset
+            android:insetLeft="10dp"
+            android:insetTop="8dp"
+            android:insetRight="10dp"
+            android:insetBottom="12dp">
+            <shape android:shape="rectangle">
+                <solid android:color="#FFFFFFFF" />
+                <corners android:radius="12dp" />
+            </shape>
+        </inset>
+    </item>
+</ripple>

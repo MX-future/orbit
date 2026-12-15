@@ -67,4 +67,5 @@
     <color name="orbit_scrim">#33000000</color>
     <color name="orbit_dot_on">#9E9E9E</color>
     <color name="orbit_dot_off">#DFDFDF</color>
+    <color name="orbit_divider">#F0F0F0</color>
 </resources>
