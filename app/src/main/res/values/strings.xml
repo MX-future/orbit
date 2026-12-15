@@ -395,4 +395,12 @@
     <string name="qr_copied">Copied</string>
     <string name="qr_close">Close</string>
     <string name="qr_wifi_copy_password">Copy password</string>
+
+    <!-- Video download (MVP) -->
+    <string name="video_download">Download video</string>
+    <string name="video_sheet_title">Videos on this page</string>
+    <string name="video_sheet_hint">Direct video files found on this page</string>
+    <string name="video_sheet_hint_host">Direct video files found on %1$s</string>
+    <string name="video_sheet_untitled">%1$s video</string>
+    <string name="video_download_action">Download</string>
 </resources>

@@ -13,6 +13,7 @@ import com.orbit.browser.adblock.AdblockService
 import com.orbit.browser.adblock.RequestTypes
 import com.orbit.browser.data.Prefs
 import com.orbit.browser.media.MediaPlaybackTracker
+import com.orbit.browser.media.VideoSniffer
 import com.orbit.browser.util.UrlUtils
 import org.json.JSONObject
 
@@ -134,6 +135,10 @@ class OrbitWebViewClient(
         // ayrıştırmaz.
         val url = request.url.toString()
         val host = request.url.host
+        // Video indirme (MVP): doğrudan video dosyası isteklerini (mp4/webm/...)
+        // betiklerden önce de yakalar. Ucuz uzantı kontrolü; medya değilse tek
+        // satırda döner. Ağ iş parçacığından çağrılır, VideoSniffer iş parçacığı güvenlidir.
+        if (request.method == "GET") VideoSniffer.reportRequest(view, url)
         // Турбо: популярные CDN-библиотеки отдаются из локального кэша
         // (эффективное значение с учётом пер-сайт профиля). Özellik
         // kapalıyken tek bir `volatile` okumayla geçilir.
@@ -347,6 +352,8 @@ class OrbitWebViewClient(
         tab.requests.clear()
         // Yeni belge: eski belgenin ses veren çerçeveleri artık yok.
         MediaPlaybackTracker.reset(view)
+        // Video indirme (MVP): yeni belgede eski sayfanın adayları geçersiz.
+        VideoSniffer.reset(view)
         // Çeviri belgeye özel; yeni sayfa çevrilmemiş açılır.
         PageTranslator.of(view)?.onNewDocument()
         tab.allowlisted = prefs.isAllowlisted(UrlUtils.host(url))

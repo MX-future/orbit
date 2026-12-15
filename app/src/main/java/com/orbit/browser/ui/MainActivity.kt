@@ -53,6 +53,7 @@ import com.orbit.browser.databinding.ActivityMainBinding
 import com.orbit.browser.databinding.ActivityMainTopBinding
 import com.orbit.browser.media.MediaKeepAliveService
 import com.orbit.browser.media.MediaPlaybackTracker
+import com.orbit.browser.media.VideoSniffer
 import com.orbit.browser.util.UrlUtils
 
 class MainActivity : AppCompatActivity(),
@@ -243,6 +244,19 @@ class MainActivity : AppCompatActivity(),
         )
     }
 
+    /**
+     * Video indirme (MVP): sayfada video adayı bulununca/çıkınca yüzen
+     * "Videoyu indir" düğmesini günceller. Başka bir sekmenin raporu yalnızca
+     * yok sayılır; düğme her zaman [tabs] üzerinden güncel sekmeye bakar.
+     */
+    private val videoSniffListener = VideoSniffer.Listener { web ->
+        if (::tabs.isInitialized && !isFinishing &&
+            (web == null || web === tabs.current?.webView)
+        ) {
+            updateVideoFab()
+        }
+    }
+
     /** Стартовый экран показывает «Loading filters…», пока движок не собран;
      * listener поднимает перерисовку, когда состояние меняется (READY → «Total…»). */
     private val engineListener: (AdblockService.State) -> Unit = { refreshChrome() }
@@ -317,6 +331,9 @@ class MainActivity : AppCompatActivity(),
         refreshChrome()
         warmUpWebView()
         MediaPlaybackTracker.setListener(mediaStateListener)
+        VideoSniffer.setListener(videoSniffListener)
+        binding.videoFab.setOnClickListener { showVideoDownloads() }
+        binding.videoFabFull.setOnClickListener { showVideoDownloads() }
         AppVisibility.addListener(appVisibilityListener)
     }
 
@@ -529,6 +546,7 @@ class MainActivity : AppCompatActivity(),
         recoveryTab = null
         recoveryHandler.removeCallbacksAndMessages(null)
         MediaPlaybackTracker.clearListener(mediaStateListener)
+        VideoSniffer.clearListener(videoSniffListener)
         AppVisibility.removeListener(appVisibilityListener)
         adblock.removeListener(engineListener)
         if (prefs.clearOnExit && isFinishing) BrowsingData.clear(this)
@@ -1105,6 +1123,7 @@ class MainActivity : AppCompatActivity(),
         updateBarBookmark(tab, home)
         updateSecurityIndicator(tab, home)
         updateDormantPage(tab, home)
+        updateVideoFab(tab, home)
     }
 
     /** Yükleme sırasında düğme "durdur" (X), boştayken "yenile" ikonu gösterir. */
@@ -2245,6 +2264,7 @@ class MainActivity : AppCompatActivity(),
         binding.fullscreenContainer.visibility = View.VISIBLE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
+        updateVideoFab()
     }
 
     override fun onHideCustomView() {
@@ -2256,6 +2276,7 @@ class MainActivity : AppCompatActivity(),
         customView = null
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
+        updateVideoFab()
         // Sayfa olası geç yeniden düzenlenmelere karşı konumu birkaç kez geri
         // koyar; araya kullanıcı kaydırması girmesin diye yalnızca konum
         // hâlâ beklenenden farklıysa uygulanır.
@@ -2285,6 +2306,61 @@ class MainActivity : AppCompatActivity(),
             fileCallback = null
             false
         }
+    }
+
+    // ------------------------------------------------------------ video indirme (MVP)
+
+    /**
+     * Yüzen "Videoyu indir" düğmesini günceller: düğme yalnızca güncel sekmede
+     * doğrudan video dosyası adayı varsa görünür; tam ekran video sırasında
+     * tam ekran kabındaki kopya da görünür (önce en öne alınır).
+     */
+    private fun updateVideoFab(tab: Tab? = tabs.current, home: Boolean = tab?.isHome == true) {
+        if (!::binding.isInitialized) return
+        val show = !home && !isFinishing && VideoSniffer.candidates(tab?.webView).isNotEmpty()
+        val normalVis = if (show) View.VISIBLE else View.GONE
+        if (binding.videoFab.visibility != normalVis) binding.videoFab.visibility = normalVis
+        val fullVis = if (show && customView != null) View.VISIBLE else View.GONE
+        if (binding.videoFabFull.visibility != fullVis) {
+            binding.videoFabFull.visibility = fullVis
+            if (fullVis == View.VISIBLE) binding.videoFabFull.bringToFront()
+        }
+    }
+
+    /** Sayfada bulunan video adaylarını alt sayfada listeler. */
+    private fun showVideoDownloads() {
+        val tab = tabs.current ?: return
+        val list = VideoSniffer.candidates(tab.webView)
+        if (list.isEmpty()) {
+            updateVideoFab()
+            return
+        }
+        VideoDownloadSheet(
+            context = this,
+            pageHost = UrlUtils.host(tab.displayUrl()),
+            candidates = list,
+            onDownload = { c -> downloadVideo(c) }
+        ).show()
+    }
+
+    /**
+     * Seçilen adayı mevcut indirme yöneticisine verir. UA, çerez ve Referer
+     * indirmeyi başlatan sekmeden gelir: oturum isteyen CDN'ler boş dosya
+     * döndürmesin.
+     */
+    private fun downloadVideo(c: VideoSniffer.Candidate) {
+        val tab = tabs.current ?: return
+        val web = tab.webView ?: return
+        val referer = tab.pageUrl.ifEmpty { web.url }
+        startDownload(
+            url = c.url,
+            userAgent = web.settings.userAgentString,
+            contentDisposition = null,
+            mimeType = VideoSniffer.mimeFor(c.kind),
+            size = -1L,
+            source = web,
+            referer = referer
+        )
     }
 
     // ------------------------------------------------------------------- indirme

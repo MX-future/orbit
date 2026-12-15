@@ -18,6 +18,7 @@ import com.orbit.browser.BuildConfig
 import com.orbit.browser.R
 import com.orbit.browser.data.Prefs
 import com.orbit.browser.media.MediaPlaybackTracker
+import com.orbit.browser.media.VideoSniffer
 
 /**
  * WebView kurulumu — ayarların çoğu 1 GB RAM'li bir cihazda akıcı kalmak
@@ -129,6 +130,8 @@ object WebViewFactory {
         // Arka planda süreci canlı tutan bildirim yalnızca gerçekten ses
         // çalınırken çıksın diye sayfanın oynatma durumu izlenir.
         MediaPlaybackTracker.attach(web)
+        // Video indirme (MVP): doğrudan video dosyası adaylarını bulur.
+        VideoSniffer.attach(web)
 
         val cookies = incognitoCookies ?: CookieManager.getInstance()
         web.cookies = cookies
@@ -573,6 +576,7 @@ object WebViewFactory {
     fun destroyDead(web: WebView) {
         PageTranslator.of(web)?.onNewDocument()
         MediaPlaybackTracker.detach(web)
+        VideoSniffer.detach(web)
         (web.parent as? ViewGroup)?.removeView(web)
         web.destroy()
     }
@@ -583,6 +587,7 @@ object WebViewFactory {
         web.removeJavascriptInterface("OrbitCosmetic")
         PageTranslator.detach(web)
         MediaPlaybackTracker.detach(web)
+        VideoSniffer.detach(web)
         // İstemciler Tab ve MainActivity'ye referans taşır; yok edilen WebView'e
         // bağlı kalan her geri çağrı o nesneleri bir sonraki GC'ye kadar tutar.
         web.webViewClient = WebViewClient()

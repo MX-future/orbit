@@ -246,6 +246,14 @@
         </FrameLayout>
     </LinearLayout>
 
+    <!-- Video indirme (MVP): sayfada doğrudan video dosyası bulununca görünür. -->
+    <TextView
+        android:id="@+id/videoFab"
+        style="@style/VideoDownloadFab"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:visibility="gone" />
+
     <FrameLayout
         android:id="@+id/fullscreenContainer"
         android:layout_width="match_parent"
@@ -253,5 +261,14 @@
         android:background="#000000"
         android:clickable="true"
         android:focusable="true"
-        android:visibility="gone" />
+        android:visibility="gone">
+
+        <!-- Tam ekran video sırasında da indirme düğmesi görünür. -->
+        <TextView
+            android:id="@+id/videoFabFull"
+            style="@style/VideoDownloadFab"
+            android:layout_gravity="top|end"
+            android:layout_margin="16dp"
+            android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>

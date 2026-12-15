@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Video download (MVP) -->
+    <string name="video_download">下载视频</string>
+    <string name="video_sheet_title">发现视频</string>
+    <string name="video_sheet_hint">本页发现可直接下载的视频文件</string>
+    <string name="video_sheet_hint_host">在 %1$s 发现可直接下载的视频文件</string>
+    <string name="video_sheet_untitled">%1$s 视频</string>
+    <string name="video_download_action">下载</string>
+</resources>
