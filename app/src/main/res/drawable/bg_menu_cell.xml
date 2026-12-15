@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Menü hücresi dokunma efekti: orijinal sınırsız (borderless) yuvarlak
-     dalga geri getirildi, ancak yarıçapı 48dp daire ile sınırlandı;
-     daire ikon+etiketin çevresini ortalar (72x84dp hücrede 12/14dp içeride). -->
+     dalga geri getirildi, yarıçapı 64dp daire ile sınırlandı;
+     daire ikon+etiketin çevresini ortalar (72x84dp hücrede 4/7dp içeride). -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="?attr/colorControlHighlight">
     <item android:id="@android:id/mask">
         <inset
-            android:insetLeft="12dp"
-            android:insetTop="14dp"
-            android:insetRight="12dp"
-            android:insetBottom="22dp">
+            android:insetLeft="4dp"
+            android:insetTop="7dp"
+            android:insetRight="4dp"
+            android:insetBottom="13dp">
             <shape android:shape="oval">
                 <solid android:color="#FFFFFFFF" />
             </shape>
