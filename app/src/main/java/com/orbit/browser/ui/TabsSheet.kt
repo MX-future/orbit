@@ -69,8 +69,13 @@ class TabsSheet(
         // Dış kap tam ekran: üstte sayfayı karartan örtü, altta alt çubuğun
         // üstüne oturan sayfa. Pencere karartması kullanılmaz; böylece Via'daki
         // gibi alttaki 48dp araç çubuğu kararmadan beyaz kalır.
+        // Alt çubuk alanı: Via'da sekme sayfası açıkken alt çubuktaki herhangi
+        // bir düğüme (menü, ana sayfa, geri, sekme) dokunmak yalnızca sayfayı
+        // kapatır, düğmenin kendi işlemini çalıştırmaz. Bu alan outer'ın alt
+        // boşluğunda kaldığı için dokunuşu outer karşılar.
         val outer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            setOnClickListener { dismiss(dialog) }
         }
         ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
             val nav = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
